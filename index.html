@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Science Bowl Online — Multi-Team</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .touch-manipulation {
+      touch-action: manipulation;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(161, 161, 170, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(161, 161, 170, 0.5);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.99); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(79, 70, 229, 0); }
+      100% { transform: scale(0.99); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+    }
+    .buzz-ready-ring {
+      animation: pulse-ring 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col selection:bg-indigo-500/30">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Firebase Permission Error Banner (hidden unless permission denied) -->
+  <div id="permission-banner" class="hidden bg-rose-600 text-white px-4 py-3 text-xs sm:text-sm font-medium z-50">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span>
+        <strong>Firebase Permission Denied:</strong> Open Firebase Console → Realtime Database → Rules and allow read/write under <code class="bg-black/20 px-1.5 py-0.5 rounded">/rooms</code>.
+      </span>
+      <button id="dismiss-perm-banner" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Custom Modal Backdrop -->
+  <div id="modal-backdrop" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="modal-content" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"></div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LANDING / LOBBY VIEW                                                  -->
+  <!-- ===================================================================== -->
+  <div id="landing-view" class="flex-1 flex flex-col">
+    <header class="border-b border-zinc-200 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
+            SB
+          </div>
+          <span class="font-bold tracking-tight text-base">bowl.science</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            Multi-Team
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- Live Connection Pill -->
+          <div id="landing-conn-pill" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400">
+            <span class="conn-dot w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span class="conn-text">Connecting...</span>
+          </div>
+          <button id="landing-theme-btn" class="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition" title="Toggle Theme">
+            <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-4xl">
+        <div class="text-center mb-8">
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2.5">
+            Science Bowl Online, <span class="text-indigo-600 dark:text-indigo-400">Unlimited Teams</span>
+          </h1>
+          <p class="text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto text-sm sm:text-base">
+            Real-time multiplayer buzzers, synchronized 5s/20s timers, per-team lockouts, and CSV stat export. Built for 8+ players on desktop and mobile.
+          </p>
+        </div>
+
+        <!-- Shared Display Name Bar -->
+        <div class="max-w-md mx-auto mb-6 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+          <label for="display-name-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Your Display Name</label>
+          <input id="display-name-input" type="text" maxlength="24" placeholder="Enter your name (e.g. Maya)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Create Room Card -->
+          <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                </div>
+                <div>
+                  <h2 class="font-bold text-lg leading-tight">Create a Room</h2>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400">Host as Moderator &amp; share invite link</p>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">Starting Teams</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" data-teams="2" class="team-count-btn py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">2 Teams</button>
+                  <button type="button" data-teams="3" class="team-count-btn py-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-500/10 text-xs font-bold text-indigo-600 dark:text-indigo-400 transition">3 Teams</button>
+                  <button type="button" data-teams="4" class="team-count-btn py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">4 Teams</button>
+                </div>
+              </div>
+            </div>
+
+            <button id="create-room-btn"
+              class="mt-6 w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <span>Create Match Room</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+          </div>
+
+          <!-- Join Room Card -->
+          <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                </div>
+                <div>
+                  <h2 class="font-bold text-lg leading-tight">Join a Room</h2>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400">Enter the 5-character room code</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="join-code-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Room Code</label>
+                  <input id="join-code-input" type="text" maxlength="5" placeholder="K7M2P"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono font-bold uppercase tracking-widest" />
+                </div>
+                <div>
+                  <label for="join-role-select" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Join As</label>
+                  <select id="join-role-select" class="w-full px-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    <option value="player" selected>Player</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="spectator">Spectator</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button id="join-room-btn"
+              class="mt-6 w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <span>Join Room</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ACTIVE MATCH ROOM VIEW                                                -->
+  <!-- ===================================================================== -->
+  <div id="room-view" class="hidden flex-1 flex-col h-screen overflow-hidden">
+
+    <!-- Top Match Header -->
+    <header class="shrink-0 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 z-20">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+        <!-- Left: Brand, Room Code, Copy Invite Link -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-xs shrink-0">SB</div>
+
+          <button id="copy-code-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 transition" title="Copy Room Code">
+            <span id="header-room-code" class="font-mono font-bold text-xs sm:text-sm tracking-widest text-indigo-600 dark:text-indigo-400">-----</span>
+          </button>
+
+          <button id="copy-invite-btn" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-xs font-semibold transition" title="Copy Shareable Invite Link">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            <span>Copy Invite Link</span>
+          </button>
+
+          <span id="room-conn-pill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+            <span class="conn-dot w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span class="conn-text">Live</span>
+          </span>
+        </div>
+
+        <!-- Center: 8:00 Half Clock -->
+        <div class="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1">
+          <button id="half-toggle-btn" class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300 dark:hover:bg-zinc-700 transition" title="Toggle Half 1 / Half 2">
+            H1
+          </button>
+          <span id="half-clock-display" class="font-mono font-bold text-sm sm:text-base tabular-nums w-12 text-center">08:00</span>
+          <div id="half-clock-controls" class="hidden items-center gap-0.5">
+            <button id="half-start-pause-btn" class="p-1 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition" title="Start / Pause Half Clock (H)">
+              <svg id="half-play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="half-pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button id="half-reset-btn" class="p-1 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition" title="Reset Half Clock to 8:00">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Shortcuts, Sound, Theme, Settings, Leave -->
+        <div class="flex items-center gap-1">
+          <button id="shortcuts-btn" class="hidden p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition" title="Keyboard Shortcuts">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          </button>
+          <button id="mute-btn" class="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition" title="Toggle Sound">
+            <svg id="sound-on-icon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+            <svg id="sound-off-icon" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+          </button>
+          <button id="room-theme-btn" class="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition" title="Toggle Theme">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+          <button id="settings-btn" class="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition" title="Room Settings">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+          <button id="leave-room-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+            Leave
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile View Switcher (< lg) -->
+    <div class="lg:hidden shrink-0 flex border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <button data-mobile-tab="stage" class="mobile-tab-btn flex-1 py-2.5 text-xs font-semibold uppercase tracking-wider border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400">
+        Match Stage
+      </button>
+      <button data-mobile-tab="log" class="mobile-tab-btn flex-1 py-2.5 text-xs font-semibold uppercase tracking-wider border-b-2 border-transparent text-zinc-500">
+        Log &amp; Stats
+      </button>
+    </div>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="flex-1 flex overflow-hidden max-w-[1600px] w-full mx-auto">
+
+      <!-- LEFT / MAIN STAGE COLUMN -->
+      <main id="stage-panel" class="flex-1 flex flex-col overflow-y-auto p-3 sm:p-5 gap-4">
+
+        <!-- Team Scoreboard Strip -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Teams &amp; Scoreboard</h2>
+            <div class="flex items-center gap-3">
+              <button id="mobile-copy-invite-btn" class="sm:hidden text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                Copy Invite
+              </button>
+              <button id="add-team-btn" class="hidden items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                Add Team
+              </button>
+            </div>
+          </div>
+          <div id="teams-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3"></div>
+        </section>
+
+        <!-- Question Status, Timers & Subject Pills -->
+        <section class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span id="question-number-badge" class="font-mono font-bold text-lg sm:text-xl">Q1</span>
+              <span id="phase-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                TOSS-UP LIVE
+              </span>
+            </div>
+
+            <!-- Question Countdown Timer (5s / 20s) -->
+            <div class="flex items-center gap-2 sm:gap-3">
+              <div id="q-timer-display" class="font-mono font-extrabold text-2xl sm:text-3xl tabular-nums tracking-tight text-zinc-900 dark:text-zinc-100 min-w-[4.5rem] text-right">
+                05.0
+              </div>
+              <div id="mod-timer-controls" class="hidden items-center gap-1.5">
+                <button id="timer-5s-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-indigo-600 hover:text-white transition" title="Start 5s Toss-Up Timer (Key: T)">5s (T)</button>
+                <button id="timer-20s-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-indigo-600 hover:text-white transition" title="Start 20s Bonus Timer (Key: G)">20s (G)</button>
+                <button id="timer-pause-btn" class="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition" title="Pause Timer">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button id="timer-reset-btn" class="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition" title="Reset Timer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subject Selector Pills -->
+          <div id="subject-pills-bar" class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+        </section>
+
+        <!-- Central Interactive Stage -->
+        <section class="flex-1 flex flex-col justify-center gap-4 min-h-[240px]">
+
+          <!-- Active Buzz Alert Banner -->
+          <div id="buzz-alert-card" class="hidden rounded-2xl p-5 sm:p-6 border-2 shadow-lg transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-widest opacity-80 mb-1">BUZZED IN</div>
+                <div id="buzz-player-name" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Player Name</div>
+                <div class="flex items-center gap-2 mt-1.5">
+                  <span id="buzz-team-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold text-white">Team A</span>
+                  <span id="buzz-time-label" class="text-xs font-mono tabular-nums opacity-75">00:00:00.000</span>
+                </div>
+              </div>
+              <div class="hidden sm:block">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-black/10 dark:bg-white/10">
+                  <span class="w-2 h-2 rounded-full bg-current animate-ping"></span>
+                  Awaiting Recognition
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bonus Active Banner -->
+          <div id="bonus-alert-card" class="hidden rounded-2xl p-5 sm:p-6 border-2 border-amber-500/40 bg-amber-500/10 text-amber-950 dark:text-amber-100">
+            <div class="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-1">BONUS QUESTION (20 SECONDS)</div>
+            <div id="bonus-team-title" class="text-2xl font-extrabold">Team A</div>
+            <p class="text-xs opacity-80 mt-1">Confer with teammates. Captain gives the final answer.</p>
+          </div>
+
+          <!-- PLAYER BUZZER AREA -->
+          <div id="player-stage" class="hidden flex-1 flex flex-col items-center justify-center">
+            <button id="big-buzz-btn"
+              class="touch-manipulation w-full max-w-lg min-h-[180px] sm:min-h-[210px] rounded-3xl font-extrabold text-3xl sm:text-4xl tracking-wider uppercase transition-all active:scale-[0.97] flex flex-col items-center justify-center gap-2 shadow-xl border-2 select-none">
+              <span id="big-buzz-label">BUZZ</span>
+              <span id="big-buzz-sub" class="text-xs sm:text-sm font-medium tracking-normal normal-case opacity-80">Press Spacebar or Tap</span>
+            </button>
+          </div>
+
+          <!-- SPECTATOR MESSAGE -->
+          <div id="spectator-stage" class="hidden flex-1 flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+            <p class="font-semibold text-sm">You are watching as a Spectator</p>
+            <p class="text-xs mt-1">Ask the Moderator to move you to a team if you want to buzz in.</p>
+          </div>
+
+          <!-- MODERATOR CONTROL DECK -->
+          <div id="moderator-stage" class="hidden space-y-3">
+            <!-- Scoring Actions when BUZZED -->
+            <div id="mod-buzzed-actions" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button id="btn-correct" class="py-3.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-sm transition flex flex-col items-center justify-center">
+                <span>Correct (+4)</span>
+                <span class="text-[10px] font-normal opacity-80 mt-0.5">To Bonus • Key C</span>
+              </button>
+              <button id="btn-incorrect" class="py-3.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-sm transition flex flex-col items-center justify-center">
+                <span>Incorrect (0)</span>
+                <span class="text-[10px] font-normal opacity-80 mt-0.5">Lock Team • Key W</span>
+              </button>
+              <button id="btn-neg" class="py-3.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-sm transition flex flex-col items-center justify-center">
+                <span id="btn-neg-label">Interrupt (-4)</span>
+                <span class="text-[10px] font-normal opacity-80 mt-0.5">Lock Team • Key I</span>
+              </button>
+              <button id="btn-clear-buzz" class="py-3.5 px-3 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-bold text-sm transition flex flex-col items-center justify-center">
+                <span>Clear Buzz</span>
+                <span class="text-[10px] font-normal opacity-70 mt-0.5">No Lock • Space</span>
+              </button>
+            </div>
+
+            <!-- Scoring Actions when BONUS -->
+            <div id="mod-bonus-actions" class="hidden grid grid-cols-2 gap-3">
+              <button id="btn-bonus-correct" class="py-4 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-sm transition flex flex-col items-center justify-center">
+                <span>Bonus Correct (+10)</span>
+                <span class="text-xs font-normal opacity-80 mt-0.5">Next Question • Key B</span>
+              </button>
+              <button id="btn-bonus-missed" class="py-4 px-4 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-white font-bold text-base shadow-sm transition flex flex-col items-center justify-center">
+                <span>Bonus Missed (0)</span>
+                <span class="text-xs font-normal opacity-80 mt-0.5">Next Question • Space</span>
+              </button>
+            </div>
+
+            <!-- Always-Available Moderator Utility Bar -->
+            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-unlock-next" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+                  Unlock / Next Toss-Up (Space)
+                </button>
+                <button id="btn-lock-all" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
+                  Lock All
+                </button>
+                <button id="btn-undo" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
+                  Undo Last Score
+                </button>
+              </div>
+              <span class="text-[11px] text-zinc-400 hidden sm:inline">
+                Click any team or player chip to edit
+              </span>
+            </div>
+          </div>
+
+        </section>
+      </main>
+
+      <!-- RIGHT SIDEBAR: MATCH LOG & LEADERBOARD -->
+      <aside id="side-panel" class="hidden lg:flex w-full lg:w-[390px] xl:w-[430px] shrink-0 border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex-col overflow-hidden">
+        <div class="shrink-0 flex border-b border-zinc-200 dark:border-zinc-800 px-3 pt-2 gap-1">
+          <button data-side-tab="log" class="side-tab-btn flex-1 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400">
+            Match Log
+          </button>
+          <button data-side-tab="stats" class="side-tab-btn flex-1 py-2 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+            Leaderboard
+          </button>
+        </div>
+
+        <!-- Tab 1: Chronological Match Log -->
+        <div id="tab-log-content" class="flex-1 flex flex-col overflow-hidden">
+          <div class="p-3 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+            <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Question History</span>
+            <button id="export-csv-btn-log" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Export CSV
+            </button>
+          </div>
+          <div id="log-list" class="flex-1 overflow-y-auto p-3 space-y-2">
+            <div class="text-center text-xs text-zinc-400 py-8">No match events yet.</div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Individual Player Leaderboard -->
+        <div id="tab-stats-content" class="hidden flex-1 flex-col overflow-hidden">
+          <div class="p-3 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+            <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Individual Stats</span>
+            <button id="export-csv-btn-stats" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Export CSV
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-zinc-50 dark:bg-zinc-900/95 text-[11px] uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800">
+                <tr>
+                  <th class="py-2 px-3 font-semibold">Player</th>
+                  <th class="py-2 px-2 font-semibold text-center" title="Toss-Ups (+4)">TU</th>
+                  <th class="py-2 px-2 font-semibold text-center" title="Negs (-4)">NEG</th>
+                  <th class="py-2 px-3 font-semibold text-right">PTS</th>
+                </tr>
+              </thead>
+              <tbody id="stats-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/70 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FIREBASE REALTIME DATABASE & APPLICATION LOGIC                        -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, get, update, remove, push,
+      onValue, runTransaction, onDisconnect, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // -----------------------------------------------------------------------
+    // 1. FIREBASE CONFIGURATION & INITIALIZATION
+    // -----------------------------------------------------------------------
+    const firebaseConfig = {
+      apiKey: "AIzaSyABXI_aicAg8XyiuGQ8NpWKsGIn5dRtZag",
+      authDomain: "science-bowl-online-unlimited.firebaseapp.com",
+      databaseURL: "https://science-bowl-online-unlimited-default-rtdb.firebaseio.com",
+      projectId: "science-bowl-online-unlimited",
+      storageBucket: "science-bowl-online-unlimited.firebasestorage.app",
+      messagingSenderId: "720424517711",
+      appId: "1:720424517711:web:dbdb6aa3d62f869e762a3a",
+      measurementId: "G-4FVXD4CH9M"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // -----------------------------------------------------------------------
+    // 2. CONSTANTS & DISTINCT TEAM COLOR PALETTE
+    // -----------------------------------------------------------------------
+    const TEAM_COLORS = [
+      { id: 'blue',    bg: 'bg-blue-600',    soft: 'bg-blue-500/10',    border: 'border-blue-500/40',    text: 'text-blue-600 dark:text-blue-400' },
+      { id: 'red',     bg: 'bg-red-600',     soft: 'bg-red-500/10',     border: 'border-red-500/40',     text: 'text-red-600 dark:text-red-400' },
+      { id: 'emerald', bg: 'bg-emerald-600', soft: 'bg-emerald-500/10', border: 'border-emerald-500/40', text: 'text-emerald-600 dark:text-emerald-400' },
+      { id: 'amber',   bg: 'bg-amber-600',   soft: 'bg-amber-500/10',   border: 'border-amber-500/40',   text: 'text-amber-600 dark:text-amber-400' },
+      { id: 'purple',  bg: 'bg-purple-600',  soft: 'bg-purple-500/10',  border: 'border-purple-500/40',  text: 'text-purple-600 dark:text-purple-400' },
+      { id: 'rose',    bg: 'bg-rose-600',    soft: 'bg-rose-500/10',    border: 'border-rose-500/40',    text: 'text-rose-600 dark:text-rose-400' },
+      { id: 'cyan',    bg: 'bg-cyan-600',    soft: 'bg-cyan-500/10',    border: 'border-cyan-500/40',    text: 'text-cyan-600 dark:text-cyan-400' },
+      { id: 'orange',  bg: 'bg-orange-600',  soft: 'bg-orange-500/10',  border: 'border-orange-500/40',  text: 'text-orange-600 dark:text-orange-400' },
+    ];
+
+    const SUBJECTS = ['Biology', 'Chemistry', 'Earth & Space', 'Energy', 'Math', 'Physics', 'General'];
+
+    // -----------------------------------------------------------------------
+    // 3. LOCAL STATE & PERSISTENT PLAYER ID
+    // -----------------------------------------------------------------------
+    let myUid = localStorage.getItem('scibowl_uid');
+    if (!myUid) {
+      myUid = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('scibowl_uid', myUid);
+    }
+
+    let selectedStartTeams = 3;
+    let serverTimeOffset = 0;
+    let isConnected = false;
+    let currentRoomCode = null;
+    let roomUnsub = null;
+    let roomData = null;
+    let timerInterval = null;
+    let lastPlayedBuzzId = null;
+    let lastQTimerZeroPlayed = false;
+    let isMuted = false;
+
+    function serverNow() {
+      return Date.now() + serverTimeOffset;
+    }
+
+    // Monitor Firebase connection status & server time offset
+    onValue(ref(db, '.info/connected'), (snap) => {
+      isConnected = !!snap.val();
+      document.querySelectorAll('.conn-dot').forEach(dot => {
+        dot.className = `conn-dot w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'}`;
+      });
+      document.querySelectorAll('.conn-text').forEach(txt => {
+        txt.textContent = isConnected ? 'Connected' : 'Reconnecting...';
+      });
+      if (isConnected && currentRoomCode && roomData?.players?.[myUid]) {
+        const onlineRef = ref(db, `rooms/${currentRoomCode}/players/${myUid}/online`);
+        onDisconnect(onlineRef).set(false);
+        set(onlineRef, true).catch(() => {});
+      }
+    });
+
+    onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
+      serverTimeOffset = snap.val() || 0;
+    });
+
+    // -----------------------------------------------------------------------
+    // 4. WEB AUDIO API SOUND ENGINE
+    // -----------------------------------------------------------------------
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.14, type = 'sine', gainVal = 0.18) {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function playBuzzSound() {
+      playTone(660, 0.11, 'triangle', 0.25);
+      setTimeout(() => playTone(880, 0.18, 'triangle', 0.22), 65);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.11, 'sine', 0.16);
+      setTimeout(() => playTone(659.25, 0.18, 'sine', 0.16), 85);
+    }
+
+    function playNegSound() {
+      playTone(220, 0.18, 'sawtooth', 0.14);
+      setTimeout(() => playTone(165, 0.24, 'sawtooth', 0.14), 120);
+    }
+
+    function playTimeUpSound() {
+      playTone(330, 0.22, 'sawtooth', 0.16);
+      setTimeout(() => playTone(260, 0.35, 'sawtooth', 0.16), 190);
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. UI HELPERS (Toasts, Modals, Theme, Clipboard, Error Handling)
+    // -----------------------------------------------------------------------
+    function handleFirebaseError(err, fallbackMsg = 'Database error') {
+      console.error(err);
+      const msg = String(err?.message || err || '');
+      if (msg.toLowerCase().includes('permission_denied') || msg.toLowerCase().includes('permission denied')) {
+        document.getElementById('permission-banner').classList.remove('hidden');
+        showToast('Firebase permission denied. Check Realtime Database Rules.', 'error');
+      } else {
+        showToast(fallbackMsg, 'error');
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg ${colors} transition-all duration-300 translate-y-2 opacity-0`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function openModal(html) {
+      const backdrop = document.getElementById('modal-backdrop');
+      document.getElementById('modal-content').innerHTML = html;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    function applySavedTheme() {
+      const saved = localStorage.getItem('scibowl_theme') || 'dark';
+      document.documentElement.classList.toggle('dark', saved === 'dark');
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('scibowl_theme', isDark ? 'dark' : 'light');
+    }
+
+    function copyText(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || `Copied: ${text}`, 'success');
+      } catch (_) {
+        showToast('Could not copy automatically', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getTeamsArray() {
+      if (!roomData?.teams) return [];
+      return Object.values(roomData.teams).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    }
+
+    function getPlayersArray() {
+      if (!roomData?.players) return [];
+      return Object.values(roomData.players);
+    }
+
+    function getLogArray() {
+      if (!roomData?.log) return [];
+      return Object.entries(roomData.log)
+        .map(([key, val]) => ({ ...val, _key: key }))
+        .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    }
+
+    function getMyPlayer() {
+      return roomData?.players?.[myUid] || null;
+    }
+
+    function isModerator() {
+      return getMyPlayer()?.role === 'moderator';
+    }
+
+    function getTeamColor(idx) {
+      return TEAM_COLORS[(idx || 0) % TEAM_COLORS.length];
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. ROOM CREATION, JOINING & PRESENCE
+    // -----------------------------------------------------------------------
+    async function createRoom() {
+      const nameInput = document.getElementById('display-name-input');
+      const name = nameInput.value.trim() || 'Moderator';
+      localStorage.setItem('scibowl_name', name);
+
+      const code = generateRoomCode();
+      const letters = ['A', 'B', 'C', 'D'];
+      const teamsObj = {};
+      for (let i = 0; i < selectedStartTeams; i++) {
+        const tid = `team_${i + 1}`;
+        teamsObj[tid] = {
+          id: tid,
+          name: `Team ${letters[i]}`,
+          score: 0,
+          colorIdx: i % TEAM_COLORS.length,
+          order: i,
+        };
+      }
+
+      const initialRoom = {
+        code,
+        createdAt: serverTimestamp(),
+        phase: 'TOSSUP_LIVE',
+        questionNumber: 1,
+        subject: 'Biology',
+        negRule: selectedStartTeams === 2 ? 'plus4_opp' : 'minus4',
+        half: 1,
+        halfClock: { running: false, remainingMs: 8 * 60 * 1000, endAt: null },
+        qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
+        teams: teamsObj,
+        lockedOutTeams: null,
+        buzz: null,
+        bonusTeamId: null,
+        players: {
+          [myUid]: {
+            uid: myUid,
+            name,
+            role: 'moderator',
+            teamId: null,
+            tu: 0,
+            negs: 0,
+            pts: 0,
+            online: true,
+          },
+        },
+        log: {},
+      };
+
+      try {
+        await set(ref(db, `rooms/${code}`), initialRoom);
+        enterRoom(code);
+        showToast(`Room ${code} created!`, 'success');
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to create room');
+      }
+    }
+
+    async function joinRoom() {
+      const name = document.getElementById('display-name-input').value.trim();
+      const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+      const role = document.getElementById('join-role-select').value;
+
+      if (!name) {
+        showToast('Please enter your display name first', 'error');
+        document.getElementById('display-name-input').focus();
+        return;
+      }
+      if (code.length !== 5) {
+        showToast('Enter a valid 5-character room code', 'error');
+        return;
+      }
+      localStorage.setItem('scibowl_name', name);
+
+      try {
+        const snap = await get(ref(db, `rooms/${code}`));
+        if (!snap.exists()) {
+          showToast(`Room "${code}" not found`, 'error');
+          return;
+        }
+        const data = snap.val();
+        const existing = data.players?.[myUid];
+
+        // Pick team with fewest players if joining as player
+        let assignedTeamId = null;
+        if (role === 'player' && data.teams) {
+          const teamsArr = Object.values(data.teams).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          if (teamsArr.length > 0) {
+            const counts = {};
+            teamsArr.forEach(t => counts[t.id] = 0);
+            Object.values(data.players || {}).forEach(p => {
+              if (p.role === 'player' && p.teamId && counts[p.teamId] !== undefined) counts[p.teamId]++;
+            });
+            assignedTeamId = teamsArr.reduce((best, t) => counts[t.id] < counts[best.id] ? t : best, teamsArr[0]).id;
+          }
+        }
+
+        const playerObj = existing
+          ? {
+              ...existing,
+              name,
+              role,
+              teamId: role === 'player' ? (existing.teamId && data.teams?.[existing.teamId] ? existing.teamId : assignedTeamId) : null,
+              online: true,
+            }
+          : {
+              uid: myUid,
+              name,
+              role,
+              teamId: assignedTeamId,
+              tu: 0,
+              negs: 0,
+              pts: 0,
+              online: true,
+            };
+
+        await set(ref(db, `rooms/${code}/players/${myUid}`), playerObj);
+        enterRoom(code);
+        showToast(`Joined room ${code}`, 'success');
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to join room');
+      }
+    }
+
+    function enterRoom(code) {
+      currentRoomCode = code;
+      // Update URL query string cleanly without reloading
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', code);
+        window.history.replaceState({}, '', url);
+      } catch (_) {}
+
+      document.getElementById('landing-view').classList.add('hidden');
+      document.getElementById('room-view').classList.remove('hidden');
+      document.getElementById('room-view').classList.add('flex');
+      document.getElementById('header-room-code').textContent = code;
+
+      // Setup presence onDisconnect
+      const onlineRef = ref(db, `rooms/${code}/players/${myUid}/online`);
+      onDisconnect(onlineRef).set(false);
+      set(onlineRef, true).catch(() => {});
+
+      if (roomUnsub) roomUnsub();
+      roomUnsub = onValue(
+        ref(db, `rooms/${code}`),
+        (snap) => {
+          if (!snap.exists()) {
+            showToast('Room was closed', 'error');
+            leaveRoom();
+            return;
+          }
+          const prevBuzzId = roomData?.buzz?.buzzId || null;
+          roomData = snap.val();
+
+          // If moderator removed this user from room
+          if (!roomData.players || !roomData.players[myUid]) {
+            showToast('You were removed from the room', 'info');
+            leaveRoom();
+            return;
+          }
+
+          if (roomData.buzz && roomData.buzz.buzzId !== prevBuzzId && roomData.buzz.buzzId !== lastPlayedBuzzId) {
+            lastPlayedBuzzId = roomData.buzz.buzzId;
+            playBuzzSound();
+          }
+          renderRoom();
+        },
+        (err) => handleFirebaseError(err, 'Realtime sync error')
+      );
+
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(tickTimers, 50);
+    }
+
+    function leaveRoom() {
+      if (currentRoomCode) {
+        set(ref(db, `rooms/${currentRoomCode}/players/${myUid}/online`), false).catch(() => {});
+      }
+      if (roomUnsub) {
+        roomUnsub();
+        roomUnsub = null;
+      }
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      currentRoomCode = null;
+      roomData = null;
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('room');
+        window.history.replaceState({}, '', url);
+      } catch (_) {}
+      document.getElementById('room-view').classList.add('hidden');
+      document.getElementById('room-view').classList.remove('flex');
+      document.getElementById('landing-view').classList.remove('hidden');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. ATOMIC BUZZ TRANSACTION
+    // -----------------------------------------------------------------------
+    async function triggerBuzz() {
+      if (!currentRoomCode || !roomData) return;
+      const me = getMyPlayer();
+      if (!me || me.role !== 'player' || !me.teamId) return;
+      if (roomData.phase !== 'TOSSUP_LIVE' || roomData.buzz) return;
+      if (roomData.lockedOutTeams && roomData.lockedOutTeams[me.teamId]) return;
+
+      getAudioCtx();
+
+      const buzzRef = ref(db, `rooms/${currentRoomCode}/buzz`);
+      try {
+        const res = await runTransaction(buzzRef, (currentBuzz) => {
+          if (currentBuzz !== null) {
+            // Someone already buzzed; abort transaction
+            return;
+          }
+          const now = serverNow();
+          return {
+            uid: me.uid,
+            name: me.name,
+            teamId: me.teamId,
+            timestamp: now,
+            buzzId: `${now}_${me.uid}`,
+          };
+        });
+
+        if (res.committed) {
+          const now = serverNow();
+          await update(ref(db, `rooms/${currentRoomCode}`), {
+            phase: 'BUZZED',
+            qTimer: {
+              running: true,
+              remainingMs: 5000,
+              endAt: now + 5000,
+              durationMs: 5000,
+            },
+          });
+        }
+      } catch (err) {
+        handleFirebaseError(err, 'Buzz failed');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. MODERATOR STATE MACHINE ACTIONS
+    // -----------------------------------------------------------------------
+    async function appendLog(entry) {
+      const logRef = push(ref(db, `rooms/${currentRoomCode}/log`));
+      await set(logRef, { ...entry, ts: serverNow() });
+    }
+
+    async function modScoreCorrect() {
+      if (!isModerator() || !roomData?.buzz) return;
+      const b = roomData.buzz;
+      const team = roomData.teams?.[b.teamId];
+      const player = roomData.players?.[b.uid];
+      if (!team) return;
+
+      const updates = {};
+      updates[`teams/${b.teamId}/score`] = (team.score || 0) + 4;
+      if (player) {
+        updates[`players/${b.uid}/tu`] = (player.tu || 0) + 1;
+        updates[`players/${b.uid}/pts`] = (player.pts || 0) + 4;
+      }
+      updates['phase'] = 'BONUS';
+      updates['bonusTeamId'] = b.teamId;
+      updates['buzz'] = null;
+      updates['qTimer'] = { running: false, remainingMs: 20000, endAt: null, durationMs: 20000 };
+
+      try {
+        playCorrectSound();
+        await update(ref(db, `rooms/${currentRoomCode}`), updates);
+        await appendLog({
+          qNum: roomData.questionNumber || 1,
+          subject: roomData.subject || 'General',
+          player: b.name,
+          team: team.name,
+          outcome: 'Toss-Up Correct',
+          points: '+4',
+          type: 'correct',
+          undo: { kind: 'correct', uid: b.uid, teamId: b.teamId, delta: 4 },
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to score correct');
+      }
+    }
+
+    async function modScoreIncorrect() {
+      if (!isModerator() || !roomData?.buzz) return;
+      const b = roomData.buzz;
+      const team = roomData.teams?.[b.teamId];
+
+      const updates = {};
+      updates[`lockedOutTeams/${b.teamId}`] = true;
+      updates['phase'] = 'TOSSUP_LIVE';
+      updates['buzz'] = null;
+      updates['qTimer'] = { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 };
+
+      try {
+        await update(ref(db, `rooms/${currentRoomCode}`), updates);
+        await appendLog({
+          qNum: roomData.questionNumber || 1,
+          subject: roomData.subject || 'General',
+          player: b.name,
+          team: team?.name || 'Team',
+          outcome: 'Incorrect (Team Locked)',
+          points: '0',
+          type: 'incorrect',
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to mark incorrect');
+      }
+    }
+
+    async function modScoreNeg() {
+      if (!isModerator() || !roomData?.buzz) return;
+      const b = roomData.buzz;
+      const teamsArr = getTeamsArray();
+      const team = roomData.teams?.[b.teamId];
+      const player = roomData.players?.[b.uid];
+      const usePlusOpp = roomData.negRule === 'plus4_opp' && teamsArr.length === 2;
+
+      const updates = {};
+      updates[`lockedOutTeams/${b.teamId}`] = true;
+      updates['phase'] = 'TOSSUP_LIVE';
+      updates['buzz'] = null;
+      updates['qTimer'] = { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 };
+
+      let undoObj = null;
+      let outcomeStr = 'Interrupt / Neg';
+      let ptsStr = '-4';
+
+      if (usePlusOpp) {
+        const opp = teamsArr.find(t => t.id !== b.teamId);
+        updates[`teams/${opp.id}/score`] = (opp.score || 0) + 4;
+        undoObj = { kind: 'neg_opp', uid: b.uid, oppTeamId: opp.id, delta: 4 };
+        outcomeStr = `Interrupt (+4 to ${opp.name})`;
+        ptsStr = '+4 Opp';
+      } else if (team) {
+        updates[`teams/${b.teamId}/score`] = (team.score || 0) - 4;
+        undoObj = { kind: 'neg_self', uid: b.uid, teamId: b.teamId, delta: -4 };
+      }
+
+      if (player) {
+        updates[`players/${b.uid}/negs`] = (player.negs || 0) + 1;
+        updates[`players/${b.uid}/pts`] = (player.pts || 0) - 4;
+      }
+
+      try {
+        playNegSound();
+        await update(ref(db, `rooms/${currentRoomCode}`), updates);
+        await appendLog({
+          qNum: roomData.questionNumber || 1,
+          subject: roomData.subject || 'General',
+          player: b.name,
+          team: team?.name || 'Team',
+          outcome: outcomeStr,
+          points: ptsStr,
+          type: 'neg',
+          undo: undoObj,
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to score interrupt');
+      }
+    }
+
+    async function modClearBuzz() {
+      if (!isModerator() || !roomData?.buzz) return;
+      try {
+        await update(ref(db, `rooms/${currentRoomCode}`), {
+          phase: 'TOSSUP_LIVE',
+          buzz: null,
+          qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to clear buzz');
+      }
+    }
+
+    async function modScoreBonus(isCorrect) {
+      if (!isModerator() || roomData?.phase !== 'BONUS') return;
+      const bTeamId = roomData.bonusTeamId;
+      const team = roomData.teams?.[bTeamId];
+
+      const updates = {};
+      if (isCorrect && team) {
+        updates[`teams/${bTeamId}/score`] = (team.score || 0) + 10;
+      }
+      updates['phase'] = 'TOSSUP_LIVE';
+      updates['bonusTeamId'] = null;
+      updates['buzz'] = null;
+      updates['lockedOutTeams'] = null;
+      updates['questionNumber'] = (roomData.questionNumber || 1) + 1;
+      updates['qTimer'] = { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 };
+
+      try {
+        if (isCorrect) playCorrectSound();
+        await update(ref(db, `rooms/${currentRoomCode}`), updates);
+        await appendLog({
+          qNum: roomData.questionNumber || 1,
+          subject: roomData.subject || 'General',
+          player: 'Team Bonus',
+          team: team?.name || 'Team',
+          outcome: isCorrect ? 'Bonus Correct' : 'Bonus Missed',
+          points: isCorrect ? '+10' : '0',
+          type: isCorrect ? 'bonus_hit' : 'bonus_miss',
+          undo: isCorrect ? { kind: 'bonus', teamId: bTeamId, delta: 10 } : null,
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to score bonus');
+      }
+    }
+
+    async function modUnlockOrNext() {
+      if (!isModerator() || !roomData) return;
+      if (roomData.phase === 'BUZZED') {
+        await modClearBuzz();
+        return;
+      }
+      if (roomData.phase === 'BONUS') {
+        await modScoreBonus(false);
+        return;
+      }
+      const hadLockouts = roomData.lockedOutTeams && Object.keys(roomData.lockedOutTeams).length > 0;
+      try {
+        await update(ref(db, `rooms/${currentRoomCode}`), {
+          phase: 'TOSSUP_LIVE',
+          buzz: null,
+          bonusTeamId: null,
+          lockedOutTeams: null,
+          questionNumber: hadLockouts ? (roomData.questionNumber || 1) + 1 : (roomData.questionNumber || 1),
+          qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to unlock');
+      }
+    }
+
+    async function modLockAll() {
+      if (!isModerator() || !roomData) return;
+      try {
+        await update(ref(db, `rooms/${currentRoomCode}`), {
+          phase: 'LOCKED',
+          buzz: null,
+          qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to lock');
+      }
+    }
+
+    async function modUndoLastScore() {
+      if (!isModerator() || !roomData) return;
+      const logs = getLogArray();
+      const target = logs.find(e => e.undo);
+      if (!target) {
+        showToast('No recent score to undo', 'info');
+        return;
+      }
+      const u = target.undo;
+      const updates = {};
+
+      if (u.kind === 'correct') {
+        const t = roomData.teams?.[u.teamId];
+        const p = roomData.players?.[u.uid];
+        if (t) updates[`teams/${u.teamId}/score`] = (t.score || 0) - u.delta;
+        if (p) {
+          updates[`players/${u.uid}/tu`] = Math.max(0, (p.tu || 0) - 1);
+          updates[`players/${u.uid}/pts`] = (p.pts || 0) - u.delta;
+        }
+      } else if (u.kind === 'neg_self') {
+        const t = roomData.teams?.[u.teamId];
+        const p = roomData.players?.[u.uid];
+        if (t) updates[`teams/${u.teamId}/score`] = (t.score || 0) + 4;
+        if (p) {
+          updates[`players/${u.uid}/negs`] = Math.max(0, (p.negs || 0) - 1);
+          updates[`players/${u.uid}/pts`] = (p.pts || 0) + 4;
+        }
+      } else if (u.kind === 'neg_opp') {
+        const opp = roomData.teams?.[u.oppTeamId];
+        const p = roomData.players?.[u.uid];
+        if (opp) updates[`teams/${u.oppTeamId}/score`] = (opp.score || 0) - 4;
+        if (p) {
+          updates[`players/${u.uid}/negs`] = Math.max(0, (p.negs || 0) - 1);
+          updates[`players/${u.uid}/pts`] = (p.pts || 0) + 4;
+        }
+      } else if (u.kind === 'bonus') {
+        const t = roomData.teams?.[u.teamId];
+        if (t) updates[`teams/${u.teamId}/score`] = (t.score || 0) - u.delta;
+      }
+
+      updates[`log/${target._key}`] = null;
+
+      try {
+        await update(ref(db, `rooms/${currentRoomCode}`), updates);
+        showToast(`Undid: ${target.outcome} (${target.player})`, 'info');
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to undo');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. SYNCHRONIZED TIMERS (Half Clock + 5s / 20s Question Timer)
+    // -----------------------------------------------------------------------
+    function getRemainingMs(tObj) {
+      if (!tObj) return 0;
+      if (tObj.running && tObj.endAt) {
+        return Math.max(0, tObj.endAt - serverNow());
+      }
+      return Math.max(0, tObj.remainingMs || 0);
+    }
+
+    function tickTimers() {
+      if (!roomData) return;
+
+      // Half Clock
+      const halfMs = getRemainingMs(roomData.halfClock);
+      const totalSec = Math.ceil(halfMs / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      document.getElementById('half-clock-display').textContent =
+        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      // Question Timer
+      const qMs = getRemainingMs(roomData.qTimer);
+      const qEl = document.getElementById('q-timer-display');
+      qEl.textContent = (qMs / 1000).toFixed(1).padStart(4, '0');
+
+      if (qMs === 0 && roomData.qTimer?.running) {
+        qEl.classList.add('text-rose-500');
+        if (!lastQTimerZeroPlayed) {
+          lastQTimerZeroPlayed = true;
+          playTimeUpSound();
+        }
+      } else {
+        qEl.classList.remove('text-rose-500');
+        if (qMs > 200) lastQTimerZeroPlayed = false;
+      }
+    }
+
+    async function startQTimer(seconds) {
+      if (!isModerator()) return;
+      const now = serverNow();
+      try {
+        await set(ref(db, `rooms/${currentRoomCode}/qTimer`), {
+          running: true,
+          remainingMs: seconds * 1000,
+          endAt: now + seconds * 1000,
+          durationMs: seconds * 1000,
+        });
+      } catch (err) {
+        handleFirebaseError(err);
+      }
+    }
+
+    async function pauseQTimer() {
+      if (!isModerator() || !roomData) return;
+      const rem = getRemainingMs(roomData.qTimer);
+      await set(ref(db, `rooms/${currentRoomCode}/qTimer`), {
+        running: false,
+        remainingMs: rem,
+        endAt: null,
+        durationMs: roomData.qTimer?.durationMs || 5000,
+      }).catch(handleFirebaseError);
+    }
+
+    async function resetQTimer() {
+      if (!isModerator() || !roomData) return;
+      const def = roomData.phase === 'BONUS' ? 20000 : 5000;
+      await set(ref(db, `rooms/${currentRoomCode}/qTimer`), {
+        running: false,
+        remainingMs: def,
+        endAt: null,
+        durationMs: def,
+      }).catch(handleFirebaseError);
+    }
+
+    async function toggleHalfClock() {
+      if (!isModerator() || !roomData) return;
+      const hc = roomData.halfClock || { running: false, remainingMs: 8 * 60 * 1000 };
+      if (hc.running) {
+        const rem = getRemainingMs(hc);
+        await set(ref(db, `rooms/${currentRoomCode}/halfClock`), {
+          running: false,
+          remainingMs: rem,
+          endAt: null,
+        }).catch(handleFirebaseError);
+      } else {
+        const rem = hc.remainingMs > 0 ? hc.remainingMs : 8 * 60 * 1000;
+        await set(ref(db, `rooms/${currentRoomCode}/halfClock`), {
+          running: true,
+          remainingMs: rem,
+          endAt: serverNow() + rem,
+        }).catch(handleFirebaseError);
+      }
+    }
+
+    async function resetHalfClock() {
+      if (!isModerator()) return;
+      await set(ref(db, `rooms/${currentRoomCode}/halfClock`), {
+        running: false,
+        remainingMs: 8 * 60 * 1000,
+        endAt: null,
+      }).catch(handleFirebaseError);
+    }
+
+    async function toggleHalfNumber() {
+      if (!isModerator() || !roomData) return;
+      await set(ref(db, `rooms/${currentRoomCode}/half`), roomData.half === 1 ? 2 : 1).catch(handleFirebaseError);
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. TEAM, ROSTER, SETTINGS & SHORTCUTS MODALS
+    // -----------------------------------------------------------------------
+    async function addTeam() {
+      if (!isModerator() || !roomData) return;
+      const teamsArr = getTeamsArray();
+      const idx = teamsArr.length;
+      const letter = String.fromCharCode(65 + (idx % 26));
+      const tid = `team_${Date.now()}`;
+      try {
+        await set(ref(db, `rooms/${currentRoomCode}/teams/${tid}`), {
+          id: tid,
+          name: `Team ${letter}`,
+          score: 0,
+          colorIdx: idx % TEAM_COLORS.length,
+          order: idx,
+        });
+      } catch (err) {
+        handleFirebaseError(err, 'Failed to add team');
+      }
+    }
+
+    function openTeamEditModal(teamId) {
+      if (!isModerator() || !roomData?.teams?.[teamId]) return;
+      const team = roomData.teams[teamId];
+      const teamsArr = getTeamsArray();
+      const hasPlayers = getPlayersArray().some(p => p.teamId === teamId);
+
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-base">Edit Team</h3>
+            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Team Name</label>
+              <input id="m-team-name" type="text" maxlength="24" value="${escapeHtml(team.name)}"
+                class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Score</label>
+              <input id="m-team-score" type="number" value="${team.score || 0}"
+                class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm font-mono" />
+            </div>
+          </div>
+          <div class="mt-6 flex items-center justify-between">
+            ${!hasPlayers && teamsArr.length > 2
+              ? `<button id="m-team-del" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">Remove Team</button>`
+              : `<span></span>`}
+            <div class="flex gap-2">
+              <button id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800">Cancel</button>
+              <button id="m-save" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Save</button>
+            </div>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('m-cancel').onclick = closeModal;
+      document.getElementById('m-save').onclick = async () => {
+        const newName = document.getElementById('m-team-name').value.trim() || team.name;
+        const newScore = parseInt(document.getElementById('m-team-score').value, 10) || 0;
+        await update(ref(db, `rooms/${currentRoomCode}/teams/${teamId}`), {
+          name: newName,
+          score: newScore,
+        }).catch(handleFirebaseError);
+        closeModal();
+      };
+      const delBtn = document.getElementById('m-team-del');
+      if (delBtn) {
+        delBtn.onclick = async () => {
+          await remove(ref(db, `rooms/${currentRoomCode}/teams/${teamId}`)).catch(handleFirebaseError);
+          closeModal();
+        };
+      }
+    }
+
+    function openPlayerManageModal(uid) {
+      if (!isModerator() || !roomData?.players?.[uid]) return;
+      const p = roomData.players[uid];
+      const teamsArr = getTeamsArray();
+
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-base">Manage: ${escapeHtml(p.name)}</h3>
+            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Role</label>
+              <select id="m-p-role" class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm">
+                <option value="player" ${p.role === 'player' ? 'selected' : ''}>Player</option>
+                <option value="moderator" ${p.role === 'moderator' ? 'selected' : ''}>Moderator</option>
+                <option value="spectator" ${p.role === 'spectator' ? 'selected' : ''}>Spectator</option>
+              </select>
+            </div>
+            <div id="m-p-team-wrap" class="${p.role === 'player' ? '' : 'hidden'}">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Team</label>
+              <select id="m-p-team" class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm">
+                ${teamsArr.map(t => `<option value="${t.id}" ${p.teamId === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="mt-6 flex items-center justify-between">
+            ${uid !== myUid
+              ? `<button id="m-p-remove" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">Remove from Room</button>`
+              : `<span></span>`}
+            <div class="flex gap-2">
+              <button id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800">Cancel</button>
+              <button id="m-save" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Update</button>
+            </div>
+          </div>
+        </div>
+      `);
+
+      const roleSel = document.getElementById('m-p-role');
+      roleSel.onchange = () => {
+        document.getElementById('m-p-team-wrap').classList.toggle('hidden', roleSel.value !== 'player');
+      };
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('m-cancel').onclick = closeModal;
+      document.getElementById('m-save').onclick = async () => {
+        const newRole = roleSel.value;
+        const newTeam = newRole === 'player' ? document.getElementById('m-p-team').value : null;
+        await update(ref(db, `rooms/${currentRoomCode}/players/${uid}`), {
+          role: newRole,
+          teamId: newTeam,
+        }).catch(handleFirebaseError);
+        closeModal();
+      };
+      const remBtn = document.getElementById('m-p-remove');
+      if (remBtn) {
+        remBtn.onclick = async () => {
+          await remove(ref(db, `rooms/${currentRoomCode}/players/${uid}`)).catch(handleFirebaseError);
+          closeModal();
+        };
+      }
+    }
+
+    function openSettingsModal() {
+      if (!roomData) return;
+      const mod = isModerator();
+      const nonPlayers = getPlayersArray().filter(p => p.role !== 'player');
+
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-base">Room Settings</h3>
+            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Interrupt / Neg Rule</label>
+              <select id="m-neg-rule" ${mod ? '' : 'disabled'} class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm disabled:opacity-60">
+                <option value="minus4" ${roomData.negRule === 'minus4' ? 'selected' : ''}>-4 to Buzzing Team (Default for 3+ Teams)</option>
+                <option value="plus4_opp" ${roomData.negRule === 'plus4_opp' ? 'selected' : ''}>+4 to Opponent (Classic 2-Team)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Moderators &amp; Spectators (${nonPlayers.length})</label>
+              <div class="flex flex-wrap gap-1.5">
+                ${nonPlayers.map(p => `
+                  <button data-uid="${p.uid}" class="m-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-100 dark:bg-zinc-800 ${mod ? 'hover:bg-indigo-500/20 cursor-pointer' : 'cursor-default'}">
+                    ${escapeHtml(p.name)} <span class="opacity-60">(${p.role === 'moderator' ? 'Mod' : 'Spec'})</span>
+                  </button>
+                `).join('') || '<span class="text-xs text-zinc-400">None</span>'}
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end">
+            <button id="m-done" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Done</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('m-done').onclick = closeModal;
+      if (mod) {
+        document.getElementById('m-neg-rule').onchange = async (e) => {
+          await set(ref(db, `rooms/${currentRoomCode}/negRule`), e.target.value).catch(handleFirebaseError);
+          showToast('Neg rule updated', 'success');
+        };
+        document.querySelectorAll('.m-chip').forEach(btn => {
+          btn.onclick = () => openPlayerManageModal(btn.dataset.uid);
+        });
+      }
+    }
+
+    function openShortcutsModal() {
+      const rows = [
+        ['Space', 'Unlock / Clear Buzz / Next Toss-Up'],
+        ['C', 'Correct (+4 Toss-Up → Bonus)'],
+        ['W', 'Incorrect (0, Lock Team)'],
+        ['I', 'Interrupt / Neg (Lock Team)'],
+        ['B', 'Bonus Correct (+10)'],
+        ['T', 'Start 5s Toss-Up Timer'],
+        ['G', 'Start 20s Bonus Timer'],
+        ['H', 'Start / Pause 8:00 Half Clock'],
+      ];
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-base">Moderator Keyboard Shortcuts</h3>
+            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
+          </div>
+          <div class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+            ${rows.map(([k, desc]) => `
+              <div class="py-2 flex items-center justify-between gap-3">
+                <span class="text-zinc-600 dark:text-zinc-300">${desc}</span>
+                <kbd class="px-2 py-0.5 rounded-md font-mono font-bold bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">${k}</kbd>
+              </div>
+            `).join('')}
+          </div>
+          <div class="mt-5 flex justify-end">
+            <button id="m-done" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Close</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('m-done').onclick = closeModal;
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. CSV EXPORT (Match Log + Player Stats)
+    // -----------------------------------------------------------------------
+    function exportCSV() {
+      if (!roomData) return;
+      const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [];
+
+      // Section 1: Player Leaderboard
+      lines.push('--- PLAYER LEADERBOARD ---');
+      lines.push(['Player', 'Team', 'Toss-Ups (+4)', 'Negs (-4)', 'Total Points'].join(','));
+      const players = getPlayersArray()
+        .filter(p => p.role === 'player' || (p.tu || 0) > 0 || (p.negs || 0) > 0)
+        .sort((a, b) => (b.pts || 0) - (a.pts || 0));
+      players.forEach(p => {
+        const tName = roomData.teams?.[p.teamId]?.name || 'Unassigned';
+        lines.push([csvEscape(p.name), csvEscape(tName), p.tu || 0, p.negs || 0, p.pts || 0].join(','));
+      });
+
+      lines.push('');
+      // Section 2: Chronological Question Log
+      lines.push('--- MATCH LOG ---');
+      lines.push(['Q#', 'Subject', 'Player', 'Team', 'Outcome', 'Points'].join(','));
+      const logs = getLogArray().reverse();
+      logs.forEach(e => {
+        lines.push([
+          `Q${e.qNum || 1}`,
+          csvEscape(e.subject || ''),
+          csvEscape(e.player || ''),
+          csvEscape(e.team || ''),
+          csvEscape(e.outcome || ''),
+          csvEscape(e.points || ''),
+        ].join(','));
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `science_bowl_${currentRoomCode}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported round CSV', 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. MAIN RENDER FUNCTION
+    // -----------------------------------------------------------------------
+    function renderRoom() {
+      if (!roomData) return;
+      const me = getMyPlayer();
+      const mod = isModerator();
+      const teamsArr = getTeamsArray();
+      const playersArr = getPlayersArray();
+
+      // Header Controls
+      document.getElementById('half-toggle-btn').textContent = `H${roomData.half || 1}`;
+      const hcControls = document.getElementById('half-clock-controls');
+      hcControls.classList.toggle('hidden', !mod);
+      hcControls.classList.toggle('flex', mod);
+      document.getElementById('half-play-icon').classList.toggle('hidden', !!roomData.halfClock?.running);
+      document.getElementById('half-pause-icon').classList.toggle('hidden', !roomData.halfClock?.running);
+
+      document.getElementById('shortcuts-btn').classList.toggle('hidden', !mod);
+      const addTeamBtn = document.getElementById('add-team-btn');
+      addTeamBtn.classList.toggle('hidden', !mod);
+      addTeamBtn.classList.toggle('inline-flex', mod);
+
+      const modTimers = document.getElementById('mod-timer-controls');
+      modTimers.classList.toggle('hidden', !mod);
+      modTimers.classList.toggle('flex', mod);
+
+      // Teams Grid
+      const teamsGrid = document.getElementById('teams-grid');
+      teamsGrid.innerHTML = teamsArr.map((t, idx) => {
+        const col = getTeamColor(t.colorIdx ?? idx);
+        const isLocked = !!(roomData.lockedOutTeams && roomData.lockedOutTeams[t.id]);
+        const isBonus = roomData.phase === 'BONUS' && roomData.bonusTeamId === t.id;
+        const isBuzzed = !!(roomData.buzz && roomData.buzz.teamId === t.id);
+        const tPlayers = playersArr.filter(p => p.role === 'player' && p.teamId === t.id);
+
+        return `
+          <div class="rounded-2xl p-3 sm:p-3.5 bg-white dark:bg-zinc-900 border ${isBuzzed || isBonus ? col.border + ' ring-2 ring-offset-1 ring-offset-zinc-50 dark:ring-offset-zinc-950' : 'border-zinc-200 dark:border-zinc-800'} transition-all ${isLocked ? 'opacity-55' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full ${col.bg} shrink-0"></span>
+                  <button data-edit-team="${t.id}" class="team-edit-btn font-bold text-sm truncate ${mod ? 'hover:underline cursor-pointer' : 'cursor-default'}">${escapeHtml(t.name)}</button>
+                </div>
+                ${isLocked ? `<span class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider text-rose-500">Locked Out</span>` : ''}
+                ${isBonus ? `<span class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider text-amber-500">On Bonus</span>` : ''}
+              </div>
+              <button data-edit-team="${t.id}" class="team-edit-btn font-mono font-extrabold text-2xl sm:text-3xl tabular-nums leading-none ${col.text} ${mod ? 'cursor-pointer' : 'cursor-default'}">
+                ${t.score || 0}
+              </button>
+            </div>
+            <div class="mt-2.5 flex flex-wrap gap-1">
+              ${tPlayers.map(p => `
+                <button data-manage-uid="${p.uid}" class="player-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 ${p.uid === myUid ? 'ring-1 ring-indigo-500 font-semibold' : ''} ${mod ? 'hover:bg-indigo-500/20 cursor-pointer' : 'cursor-default'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${p.online === false ? 'bg-zinc-400' : 'bg-emerald-500'}"></span>
+                  ${escapeHtml(p.name)}
+                </button>
+              `).join('') || `<span class="text-[11px] text-zinc-400 italic">No players</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (mod) {
+        teamsGrid.querySelectorAll('.team-edit-btn').forEach(b => b.onclick = () => openTeamEditModal(b.dataset.editTeam));
+        teamsGrid.querySelectorAll('.player-chip').forEach(b => b.onclick = () => openPlayerManageModal(b.dataset.manageUid));
+      }
+
+      // Question Number & Phase Badge
+      document.getElementById('question-number-badge').textContent = `Q${roomData.questionNumber || 1}`;
+      const effectivePhase = roomData.buzz ? 'BUZZED' : (roomData.phase || 'TOSSUP_LIVE');
+      const phaseBadge = document.getElementById('phase-badge');
+      const phaseMap = {
+        TOSSUP_LIVE: { text: 'TOSS-UP LIVE', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
+        BUZZED:      { text: 'BUZZED',       cls: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
+        BONUS:       { text: 'BONUS',        cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+        LOCKED:      { text: 'LOCKED',       cls: 'bg-zinc-500/10 text-zinc-500 border-zinc-500/20' },
+      };
+      const pm = phaseMap[effectivePhase] || phaseMap.LOCKED;
+      phaseBadge.textContent = pm.text;
+      phaseBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${pm.cls}`;
+
+      // Subject Pills
+      const subjBar = document.getElementById('subject-pills-bar');
+      subjBar.innerHTML = `<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-1 shrink-0">Subject:</span>` +
+        SUBJECTS.map(s => {
+          const active = roomData.subject === s;
+          return `<button data-subj="${s}" class="subj-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold transition ${active ? 'bg-indigo-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'} ${mod ? 'cursor-pointer' : 'cursor-default'}">${s}</button>`;
+        }).join('');
+      if (mod) {
+        subjBar.querySelectorAll('.subj-pill').forEach(b => {
+          b.onclick = () => set(ref(db, `rooms/${currentRoomCode}/subject`), b.dataset.subj).catch(handleFirebaseError);
+        });
+      }
+
+      // Active Buzz Alert
+      const buzzCard = document.getElementById('buzz-alert-card');
+      if (roomData.buzz) {
+        const b = roomData.buzz;
+        const team = roomData.teams?.[b.teamId];
+        const col = getTeamColor(team?.colorIdx ?? 0);
+        buzzCard.className = `rounded-2xl p-5 sm:p-6 border-2 shadow-lg transition-all ${col.soft} ${col.border}`;
+        document.getElementById('buzz-player-name').textContent = b.name;
+        const badge = document.getElementById('buzz-team-badge');
+        badge.textContent = team?.name || 'Team';
+        badge.className = `px-2.5 py-0.5 rounded-md text-xs font-bold text-white ${col.bg}`;
+        const d = new Date(b.timestamp || Date.now());
+        document.getElementById('buzz-time-label').textContent =
+          d.toTimeString().split(' ')[0] + '.' + String(d.getMilliseconds()).padStart(3, '0');
+      } else {
+        buzzCard.classList.add('hidden');
+      }
+
+      // Bonus Banner
+      const bonusCard = document.getElementById('bonus-alert-card');
+      if (effectivePhase === 'BONUS' && roomData.bonusTeamId) {
+        document.getElementById('bonus-team-title').textContent = roomData.teams?.[roomData.bonusTeamId]?.name || 'Team';
+        bonusCard.classList.remove('hidden');
+      } else {
+        bonusCard.classList.add('hidden');
+      }
+
+      // Stage Views by Role
+      document.getElementById('player-stage').classList.toggle('hidden', me?.role !== 'player');
+      document.getElementById('spectator-stage').classList.toggle('hidden', me?.role !== 'spectator');
+      document.getElementById('moderator-stage').classList.toggle('hidden', !mod);
+
+      // Player Big Buzz Button
+      if (me?.role === 'player') {
+        const btn = document.getElementById('big-buzz-btn');
+        const label = document.getElementById('big-buzz-label');
+        const sub = document.getElementById('big-buzz-sub');
+        const myTeamLocked = !!(roomData.lockedOutTeams && roomData.lockedOutTeams[me.teamId]);
+
+        if (effectivePhase === 'TOSSUP_LIVE' && !myTeamLocked) {
+          btn.disabled = false;
+          btn.className = 'touch-manipulation w-full max-w-lg min-h-[180px] sm:min-h-[210px] rounded-3xl font-extrabold text-3xl sm:text-4xl tracking-wider uppercase transition-all active:scale-[0.97] flex flex-col items-center justify-center gap-2 shadow-xl border-2 select-none bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-400 buzz-ready-ring cursor-pointer';
+          label.textContent = 'BUZZ';
+          sub.textContent = 'Press Spacebar or Tap';
+        } else {
+          btn.disabled = true;
+          btn.className = 'touch-manipulation w-full max-w-lg min-h-[180px] sm:min-h-[210px] rounded-3xl font-extrabold text-2xl sm:text-3xl tracking-wider uppercase flex flex-col items-center justify-center gap-2 border-2 select-none bg-zinc-200 dark:bg-zinc-900 text-zinc-400 dark:text-zinc-600 border-zinc-300 dark:border-zinc-800 cursor-not-allowed';
+          if (myTeamLocked && effectivePhase === 'TOSSUP_LIVE') {
+            label.textContent = 'TEAM LOCKED OUT';
+            sub.textContent = `Wait for Question ${(roomData.questionNumber || 1) + 1}`;
+          } else if (effectivePhase === 'BUZZED') {
+            label.textContent = 'BUZZER LOCKED';
+            sub.textContent = `${roomData.buzz?.name || 'Someone'} buzzed in`;
+          } else if (effectivePhase === 'BONUS') {
+            label.textContent = 'BONUS IN PROGRESS';
+            sub.textContent = roomData.bonusTeamId === me.teamId ? 'Confer with your team!' : 'Wait for next Toss-Up';
+          } else {
+            label.textContent = 'BUZZERS LOCKED';
+            sub.textContent = 'Waiting for Moderator';
+          }
+        }
+      }
+
+      // Moderator Controls
+      if (mod) {
+        document.getElementById('mod-buzzed-actions').classList.toggle('hidden', effectivePhase !== 'BUZZED');
+        document.getElementById('mod-bonus-actions').classList.toggle('hidden', effectivePhase !== 'BONUS');
+        const negLbl = document.getElementById('btn-neg-label');
+        negLbl.textContent = (roomData.negRule === 'plus4_opp' && teamsArr.length === 2) ? 'Interrupt (+4 Opp)' : 'Interrupt (-4)';
+      }
+
+      // Match Log
+      const logList = document.getElementById('log-list');
+      const logs = getLogArray();
+      if (logs.length === 0) {
+        logList.innerHTML = `<div class="text-center text-xs text-zinc-400 py-8">No match events yet.</div>`;
+      } else {
+        logList.innerHTML = logs.map(e => {
+          const borderCls = e.type === 'correct' || e.type === 'bonus_hit'
+            ? 'border-l-emerald-500'
+            : e.type === 'neg'
+            ? 'border-l-rose-500'
+            : e.type === 'incorrect'
+            ? 'border-l-amber-500'
+            : 'border-l-zinc-400';
+          return `
+            <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800/80 border-l-4 ${borderCls}">
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <span class="text-[10px] font-mono font-bold text-zinc-400">Q${e.qNum || 1} • ${escapeHtml(e.subject || 'General')}</span>
+                <span class="text-[11px] font-mono font-bold tabular-nums">${escapeHtml(e.points || '')}</span>
+              </div>
+              <div class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">${escapeHtml(e.player || '')} <span class="font-normal text-zinc-500">(${escapeHtml(e.team || '')})</span></div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400">${escapeHtml(e.outcome || '')}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Player Leaderboard
+      const statsBody = document.getElementById('stats-tbody');
+      const statPlayers = playersArr
+        .filter(p => p.role === 'player' || (p.tu || 0) > 0 || (p.negs || 0) > 0)
+        .sort((a, b) => (b.pts || 0) - (a.pts || 0));
+
+      if (statPlayers.length === 0) {
+        statsBody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-zinc-400">No players yet.</td></tr>`;
+      } else {
+        statsBody.innerHTML = statPlayers.map(p => {
+          const team = roomData.teams?.[p.teamId];
+          const col = getTeamColor(team?.colorIdx ?? 0);
+          return `
+            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+              <td class="py-2.5 px-3">
+                <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(p.name)}</div>
+                <div class="text-[10px] font-medium ${col.text}">${escapeHtml(team?.name || 'Unassigned')}</div>
+              </td>
+              <td class="py-2.5 px-2 text-center font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">${p.tu || 0}</td>
+              <td class="py-2.5 px-2 text-center font-mono tabular-nums text-rose-500 font-semibold">${p.negs || 0}</td>
+              <td class="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100">${p.pts || 0}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      tickTimers();
+    }
+
+    // -----------------------------------------------------------------------
+    // 13. EVENT LISTENERS & KEYBOARD SHORTCUTS
+    // -----------------------------------------------------------------------
+    document.getElementById('dismiss-perm-banner').onclick = () => {
+      document.getElementById('permission-banner').classList.add('hidden');
+    };
+
+    document.querySelectorAll('.team-count-btn').forEach(btn => {
+      btn.onclick = () => {
+        selectedStartTeams = parseInt(btn.dataset.teams, 10);
+        document.querySelectorAll('.team-count-btn').forEach(b => {
+          const active = parseInt(b.dataset.teams, 10) === selectedStartTeams;
+          b.className = active
+            ? 'team-count-btn py-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-500/10 text-xs font-bold text-indigo-600 dark:text-indigo-400 transition'
+            : 'team-count-btn py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition';
+        });
+      };
+    });
+
+    document.getElementById('landing-theme-btn').onclick = toggleTheme;
+    document.getElementById('room-theme-btn').onclick = toggleTheme;
+    document.getElementById('create-room-btn').onclick = createRoom;
+    document.getElementById('join-room-btn').onclick = joinRoom;
+    document.getElementById('leave-room-btn').onclick = leaveRoom;
+    document.getElementById('settings-btn').onclick = openSettingsModal;
+    document.getElementById('shortcuts-btn').onclick = openShortcutsModal;
+    document.getElementById('add-team-btn').onclick = addTeam;
+    document.getElementById('big-buzz-btn').onclick = triggerBuzz;
+    document.getElementById('export-csv-btn-log').onclick = exportCSV;
+    document.getElementById('export-csv-btn-stats').onclick = exportCSV;
+
+    document.getElementById('copy-code-btn').onclick = () => {
+      if (currentRoomCode) copyText(currentRoomCode, `Copied room code: ${currentRoomCode}`);
+    };
+
+    function copyInviteLink() {
+      if (!currentRoomCode) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', currentRoomCode);
+      copyText(url.toString(), 'Copied invite link to clipboard!');
+    }
+    document.getElementById('copy-invite-btn').onclick = copyInviteLink;
+    document.getElementById('mobile-copy-invite-btn').onclick = copyInviteLink;
+
+    document.getElementById('mute-btn').onclick = () => {
+      isMuted = !isMuted;
+      document.getElementById('sound-on-icon').classList.toggle('hidden', isMuted);
+      document.getElementById('sound-off-icon').classList.toggle('hidden', !isMuted);
+      showToast(isMuted ? 'Sound muted' : 'Sound enabled', 'info');
+    };
+
+    // Moderator buttons
+    document.getElementById('btn-correct').onclick = modScoreCorrect;
+    document.getElementById('btn-incorrect').onclick = modScoreIncorrect;
+    document.getElementById('btn-neg').onclick = modScoreNeg;
+    document.getElementById('btn-clear-buzz').onclick = modClearBuzz;
+    document.getElementById('btn-bonus-correct').onclick = () => modScoreBonus(true);
+    document.getElementById('btn-bonus-missed').onclick = () => modScoreBonus(false);
+    document.getElementById('btn-unlock-next').onclick = modUnlockOrNext;
+    document.getElementById('btn-lock-all').onclick = modLockAll;
+    document.getElementById('btn-undo').onclick = modUndoLastScore;
+
+    // Timers
+    document.getElementById('timer-5s-btn').onclick = () => startQTimer(5);
+    document.getElementById('timer-20s-btn').onclick = () => startQTimer(20);
+    document.getElementById('timer-pause-btn').onclick = pauseQTimer;
+    document.getElementById('timer-reset-btn').onclick = resetQTimer;
+    document.getElementById('half-start-pause-btn').onclick = toggleHalfClock;
+    document.getElementById('half-reset-btn').onclick = resetHalfClock;
+    document.getElementById('half-toggle-btn').onclick = toggleHalfNumber;
+
+    // Sidebar Tabs
+    document.querySelectorAll('.side-tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        const target = btn.dataset.sideTab;
+        document.querySelectorAll('.side-tab-btn').forEach(b => {
+          const active = b.dataset.sideTab === target;
+          b.classList.toggle('border-indigo-600', active);
+          b.classList.toggle('text-indigo-600', active);
+          b.classList.toggle('dark:text-indigo-400', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-zinc-500', !active);
+        });
+        document.getElementById('tab-log-content').classList.toggle('hidden', target !== 'log');
+        document.getElementById('tab-log-content').classList.toggle('flex', target === 'log');
+        document.getElementById('tab-stats-content').classList.toggle('hidden', target !== 'stats');
+        document.getElementById('tab-stats-content').classList.toggle('flex', target === 'stats');
+      };
+    });
+
+    // Mobile Tabs
+    document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        const target = btn.dataset.mobileTab;
+        document.querySelectorAll('.mobile-tab-btn').forEach(b => {
+          const active = b.dataset.mobileTab === target;
+          b.classList.toggle('border-indigo-600', active);
+          b.classList.toggle('text-indigo-600', active);
+          b.classList.toggle('dark:text-indigo-400', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-zinc-500', !active);
+        });
+        const stage = document.getElementById('stage-panel');
+        const side = document.getElementById('side-panel');
+        stage.classList.toggle('hidden', target !== 'stage');
+        side.classList.toggle('hidden', target !== 'log');
+        side.classList.toggle('flex', target === 'log');
+      };
+    });
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (!currentRoomCode || !roomData) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const me = getMyPlayer();
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (me?.role === 'player') triggerBuzz();
+        else if (isModerator()) modUnlockOrNext();
+        return;
+      }
+
+      if (isModerator()) {
+        const k = e.key.toLowerCase();
+        if (k === 'c' && roomData.buzz) modScoreCorrect();
+        else if (k === 'w' && roomData.buzz) modScoreIncorrect();
+        else if (k === 'i' && roomData.buzz) modScoreNeg();
+        else if (k === 'b' && roomData.phase === 'BONUS') modScoreBonus(true);
+        else if (k === 't') startQTimer(5);
+        else if (k === 'g') startQTimer(20);
+        else if (k === 'h') toggleHalfClock();
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 14. BOOTSTRAP ON LOAD
+    // -----------------------------------------------------------------------
+    window.onload = () => {
+      applySavedTheme();
+
+      // Restore saved display name
+      const savedName = localStorage.getItem('scibowl_name');
+      if (savedName) document.getElementById('display-name-input').value = savedName;
+
+      // Auto-fill room code from ?room=XXXXX query string
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qRoom = params.get('room');
+        if (qRoom) {
+          document.getElementById('join-code-input').value = qRoom.toUpperCase().slice(0, 5);
+        }
+      } catch (_) {}
+    };
+  </script>
+</body>
+</html>
