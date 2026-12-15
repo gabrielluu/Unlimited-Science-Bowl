@@ -54,7 +54,9 @@
     .buzz-ready-ring {
       animation: pulse-ring 2.2s infinite;
     }
-  [hidden]{display:none!important}#room-view>header>div{overflow-x:auto}#phase-badge{white-space:normal}#moderator-stage button{margin:4px}#modal-content{max-height:90vh;overflow:auto}</style>
+  [hidden]{display:none!important}#room-view>header>div{overflow-x:auto}#phase-badge{white-space:normal}#moderator-stage button{margin:4px}#modal-content{max-height:90vh;overflow:auto}#stage-panel{overflow-anchor:none;scrollbar-gutter:stable}#stage-panel>section{flex-shrink:0}#room-view{height:100dvh;flex:none}#room-conn-pill{width:8.6rem;flex:none}#q-timer-display{width:6.2rem;font-size:1.55rem}#recognition{display:inline-block;min-width:9rem}#moderator-stage{min-height:13rem}#moderator-stage button{min-height:40px;vertical-align:top}#moderator-stage p{min-height:22px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.fields label,.roster label{display:grid;gap:6px;font-size:13px;font-weight:600}.fields input[type=number],.roster select{background:transparent;border:1px solid #71717a88;padding:9px;border-radius:9px;width:100%;color:inherit}.fields input:disabled{opacity:.4}.fields label.check{display:flex;align-items:center;font-weight:400}.roster select option{color:#18181b;background:white}.roster{padding:22px;display:grid;gap:14px}.roster h3{font-size:20px;font-weight:700}.roster footer{display:flex;flex-wrap:wrap;gap:8px}.roster button{padding:10px 13px;border-radius:10px;font-weight:600;font-size:13px}.roster .primary{background:#4f46e5;color:white}.roster .remove{color:#f43f5e;margin-right:auto}
+</style>
 </head>
 <body class="bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col selection:bg-indigo-500/30">
 
@@ -147,7 +149,7 @@
               </div>
             </div>
 
-            <button id="create-room-btn"
+            <div id="new-limits"></div><button id="create-room-btn"
               class="mt-6 w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
               <span>Create Match Room</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
@@ -308,7 +310,7 @@
             <!-- Question Countdown Timer (5s / 20s) -->
             <div class="flex items-center gap-2 sm:gap-3">
               <div id="q-timer-display" class="font-mono font-extrabold text-2xl sm:text-3xl tabular-nums tracking-tight text-zinc-900 dark:text-zinc-100 min-w-[4.5rem] text-right">
-                05.0
+                —
               </div>
             </div>
           </div>
@@ -318,7 +320,7 @@
         </section>
 
         <!-- Central Interactive Stage -->
-        <section class="flex-1 flex flex-col justify-center gap-4 min-h-[240px]">
+        <section class="flex flex-col justify-start gap-4 min-h-[240px]">
 
           <!-- Active Buzz Alert Banner -->
           <div id="buzz-alert-card" class="hidden rounded-2xl p-5 sm:p-6 border-2 shadow-lg transition-all">
@@ -331,7 +333,7 @@
                   <span id="buzz-time-label" class="text-xs font-mono tabular-nums opacity-75">00:00:00.000</span>
                 </div>
               </div>
-              <div class="hidden sm:block">
+              <div class="block">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-black/10 dark:bg-white/10">
                   <span class="w-2 h-2 rounded-full bg-current animate-ping"></span>
                   <span id="recognition">Awaiting recognition</span>
@@ -342,7 +344,7 @@
 
           <!-- Bonus Active Banner -->
           <div id="bonus-alert-card" class="hidden rounded-2xl p-5 sm:p-6 border-2 border-amber-500/40 bg-amber-500/10 text-amber-950 dark:text-amber-100">
-            <div class="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-1">BONUS QUESTION (20 SECONDS)</div>
+            <div class="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-1">BONUS QUESTION</div>
             <div id="bonus-team-title" class="text-2xl font-extrabold">Team A</div>
             <p class="text-xs opacity-80 mt-1">Confer with teammates. Captain gives the final answer.</p>
           </div>
@@ -363,7 +365,7 @@
           </div>
 
           <!-- MODERATOR CONTROL DECK -->
-          <div id="moderator-stage" class="hidden space-y-3">
+          <div id="moderator-stage" class="hidden">
           </div>
 
         </section>
@@ -493,7 +495,7 @@ import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.1
       document.querySelectorAll('.conn-text').forEach(txt => {
         txt.textContent = isConnected ? 'Connected' : 'Reconnecting...';
       });
-if(currentRoomCode&&roomData){if(isConnected)connect();draw()}
+if(currentRoomCode&&roomData){if(isConnected)connect();else session=null;draw()}
     });
 
     onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
@@ -666,19 +668,49 @@ if(currentRoomCode&&roomData){if(isConnected)connect();draw()}
 
 // Match engine. Every host action runs against the current database snapshot.
 const fresh=()=>crypto.randomUUID()
-const clock=(c,n)=>c.running?Math.max(0,c.endAt-n):c.remainingMs
+const clock=(c,n)=>c.unlimited?Infinity:c.running?Math.max(0,c.endAt-n):c.remainingMs
+function limit(g){return g.tie?5:(g.questions||Infinity)}
+function configure(g,q,m){
+ if(!Number.isInteger(q)||q<0||q>9999||q&&q<g.questionNumber||!Number.isInteger(m)||m<0||m>1440||g.tie)return false
+ if(m!==g.minutes)g.halfClock=m?{running:false,remainingMs:m*60000}:{running:false,unlimited:true}
+ g.minutes=m;g.questions=q;return true
+}
+function unpack(raw){
+ if(!raw)return null
+ const {shared,...g}=raw
+ if(shared?.buzz)g.buzz=shared.buzz
+ return g
+}
+function pack(g){
+ if(!g)return
+ const {buzz,...out}=g
+ const shared={players:g.players,teams:g.teams,questionNumber:g.questionNumber,questions:g.questions,half:g.half,halfClock:g.halfClock,phase:g.phase,epoch:g.epoch,recognized:!!g.recognized,tie:!!g.tie,timeUp:!!g.timeUp}
+ for(const key of ['bonusTeamId','lockedOutTeams','buzz'])if(g[key])shared[key]=g[key]
+ shared.log=Object.fromEntries(Object.entries(g.log||{}).map(([k,{subject,...e}])=>[k,e]))
+ return {...out,shared}
+}
+function letter(i){return (i>=26?letter(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26)}
+function callSign(g,p){
+ const t=g.teams[p?.teamId]
+ return t&&p.slot?letter(t.order)+(p.slot==='C'?' Captain':p.slot):''
+}
+function label(g,p){return [callSign(g,p),p?.name].filter(Boolean).join(' · ')}
+function available(g,team,uid){
+ const used=new Set(Object.values(g.players).filter(p=>p.uid!==uid&&p.teamId===team).map(p=>p.slot))
+ return ['C',...Array.from({length:Math.max(3,used.size+1)},(_,i)=>String(i+1))].filter(x=>!used.has(x))
+}
 function game(count,uid,name){
  const teams={}
- for(let i=0;i<count;i++)teams['t'+i]={id:'t'+i,name:'Team '+String.fromCharCode(65+i),score:0,colorIdx:i,order:i}
- return {owner:uid,createdAt:Date.now(),players:{[uid]:{uid,name,role:'moderator'}},teams,questionNumber:1,phase:'READY',subject:'Biology',epoch:fresh(),rev:0,half:1,halfClock:{running:false,remainingMs:480000},negRule:count===2?'all':'minus'}
+ for(let i=0;i<count;i++)teams['t'+i]={id:'t'+i,name:'Team '+letter(i),score:0,colorIdx:i,order:i}
+ return {questions:18,minutes:8,owner:uid,createdAt:Date.now(),players:{[uid]:{uid,name,role:'moderator'}},teams,questionNumber:1,phase:'READY',subject:'Biology',epoch:fresh(),rev:0,half:1,halfClock:{running:false,remainingMs:480000},negRule:count===2?'all':'minus'}
 }
 function advance(g,a,n,id){
  const b=g.buzz, t=b?.teamId, p=g.players[b?.uid], teams=Object.keys(g.teams), live=g.phase==='TOSSUP_LIVE', bonus=g.phase==='BONUS'
  const expired=g.endAt && n>=g.endAt
- const log=(outcome,points='0',team=t,player=b?.name||'—')=>{
+ const log=(outcome,points='0',team=t,player=(p&&callSign(g,p)?label(g,p):b?.name)||'—')=>{
   g.log??={};g.log[id]={ts:n,seq:g.rev+1,qNum:g.questionNumber,subject:g.subject,player,team:g.teams[team]?.name||'—',outcome,points}
  }
- const reset=(phase,ms=0)=>{g.phase=phase;delete g.buzz;delete g.recognized;delete g.interruptOverride;g.epoch=id;g.opened=n;g.endAt=ms?n+ms:0}
+ const reset=(phase,ms=0)=>{delete g.timeUp;g.phase=phase;delete g.buzz;delete g.recognized;delete g.interruptOverride;g.epoch=id;g.opened=n;g.endAt=ms?n+ms:0}
  const end=()=>{reset('ENDED');delete g.bonusTeamId}
  const before=structuredClone(g);delete before.undo;delete before.log;delete before.halfClock
  if(a==='undo'){
@@ -686,25 +718,25 @@ function advance(g,a,n,id){
   const {state,key}=g.undo
   if(g.log)delete g.log[key]
   const restored={...state,halfClock:g.halfClock,rev:g.rev+1,epoch:id,log:g.log||{}}
-  if(restored.buzz)restored.buzz.epoch=id
+  delete restored.timeUp;if(restored.buzz){restored.buzz.epoch=id;if(restored.recognized)restored.recognized=n}
   else if(restored.endAt)restored.endAt=n+(restored.phase==='BONUS'?20000:5000)
   return restored
  }
  if(a==='open' && g.phase==='READY' && clock(g.halfClock,n)>0){
-  if(!g.halfClock.running)g.halfClock={running:true,endAt:n+g.halfClock.remainingMs}
+  if(!g.halfClock.running&&!g.halfClock.unlimited&&!g.tie)g.halfClock={running:true,endAt:n+g.halfClock.remainingMs}
   reset('TOSSUP_LIVE')
  }else if(a==='done' && (live||bonus)&&!b&&!g.endAt){
   g.endAt=n+(bonus?20000:5000)
  }else if(a==='timeout' && expired&&!b&&(live||bonus)){
-  log(bonus?'Bonus time expired':'No buzz','0',g.bonusTeamId);end()
+  log(bonus?'Bonus time expired':'No buzz','0',g.bonusTeamId);end();g.timeUp=true
  }else if(a==='next'&&g.phase==='ENDED'){
-  if(!g.tie&&g.questionNumber>=18||!clock(g.halfClock,n)&&g.half===2||g.tie&&g.questionNumber%5===0)return
+  if(!g.tie&&g.questionNumber>=limit(g)||!clock(g.halfClock,n)&&g.half===2||g.tie&&g.questionNumber%5===0)return
   if(!clock(g.halfClock,n))return
   g.questionNumber++;delete g.lockedOutTeams;reset('READY')
- }else if(a==='half'&&['READY','ENDED'].includes(g.phase)&&g.half===1&&!clock(g.halfClock,n)&&g.questionNumber<18&&!g.tie){
+ }else if(a==='half'&&['READY','ENDED'].includes(g.phase)&&g.half===1&&!clock(g.halfClock,n)&&(g.phase==="READY"||g.questionNumber<limit(g))&&!g.tie){
   if(g.phase==='ENDED')g.questionNumber++
-  g.half=2;g.halfClock={remainingMs:480000,running:false};delete g.lockedOutTeams;reset('READY')
- }else if(a==='tie'&&['READY','ENDED'].includes(g.phase)&&(g.tie||g.questionNumber>=18&&g.phase==='ENDED'||g.half===2&&!clock(g.halfClock,n))&&teams.length===2&&g.teams[teams[0]].score===g.teams[teams[1]].score){
+  g.half=2;g.halfClock={remainingMs:g.minutes*60000,running:false};delete g.lockedOutTeams;reset('READY')
+ }else if(a==='tie'&&['READY','ENDED'].includes(g.phase)&&(g.tie||g.questionNumber>=limit(g)&&g.phase==='ENDED'||g.half===2&&!clock(g.halfClock,n))&&teams.length===2&&g.teams[teams[0]].score===g.teams[teams[1]].score){
   g.tie=true;g.questionNumber=1;g.halfClock={running:false,remainingMs:480000};delete g.lockedOutTeams;reset('READY')
  }else if(a==='recognize'&&b&&!g.recognized){g.recognized=n}
  else if(a==='override'&&b){g.interruptOverride=!(g.interruptOverride??!g.endAt)}
@@ -739,17 +771,19 @@ const $=id=>document.getElementById(id)
 const auth=getAuth(app)
 let myUid,requests={},presence={},subs=[],busy=false,pending=false,session,waitSub,lastSignal=''
 const ready=auth.authStateReady().then(async()=>{myUid=(auth.currentUser||(await signInAnonymously(auth)).user).uid}).catch(()=>showToast('Enable Firebase Anonymous sign-in and reload.','error'))
-const loc=(path='')=>ref(db,'v2/'+currentRoomCode+path)
+const loc=(path='')=>ref(db,'v3/'+currentRoomCode+path)
 const fail=e=>handleFirebaseError(e,'Action failed. Check connection and permissions.')
 const token=g=>[g.rev,g.epoch,g.buzz?.buzzId].join(':')
 async function host(fn){
- if(!isModerator()||busy||!isConnected)return
+ if(!isModerator())return
+ if(busy||!isConnected){showToast(busy?'Saving the previous action. Try again.':'Offline. Wait for reconnection.','error');return}
  const expected=token(roomData),id=fresh(),now=serverNow()
  busy=true
  try{
-  const result=await runTransaction(loc(),g=>{
-   if(!g||token(g)!==expected||g.owner!==myUid)return
-   return fn(g,now,id)
+  const result=await runTransaction(loc(),raw=>{
+   const g=unpack(raw)
+   if(!isConnected||!g||token(g)!==expected||g.owner!==myUid)return
+   return pack(fn(g,now,id))
   },{applyLocally:false})
   if(!result.committed)showToast('State changed or action unavailable. Check the room.','error')
   return result.committed
@@ -772,25 +806,29 @@ async function start(create){
  if(!/^[A-F0-9]{10}$/.test(c))return showToast('Enter the 10-character code.','error')
  waitSub?.();waitSub=null
  try{
-  if(create){await set(ref(db,'v2/'+c),game(selectedStartTeams,myUid,name));enter(c);return}
-  const me=ref(db,'v2/'+c+'/players/'+myUid)
-  if((await get(me)).exists())return enter(c)
+  if(create){
+   const g=game(selectedStartTeams,myUid,name)
+   if(!configure(g,...readLimits('new')))return showToast('Check question and minute limits.','error')
+   await set(ref(db,'v3/'+c),pack(g));enter(c,true);return}
+  const me=ref(db,'v3/'+c+'/players/'+myUid)
+  const existing=await get(me);if(existing.exists())return enter(c,existing.val().role==='moderator')
   await set(ref(db,'requests/'+c+'/'+myUid),{name,role:$('join-role-select').value})
   $('join-room-btn').textContent='Waiting for host approval…'
   waitSub=onValue(me,s=>{if(s.exists()){waitSub?.();waitSub=null;enter(c)}},fail)
  }catch(e){fail(e)}
 }
-function enter(c){
+function enter(c,owner=false){
  currentRoomCode=c;history.replaceState({},'','?room='+c)
  $('landing-view').classList.add('hidden');$('room-view').classList.remove('hidden');$('room-view').classList.add('flex')
  $('header-room-code').textContent=c
- subs.push(onValue(loc(),s=>{
-  const first=!roomData;roomData=s.val()
+ subs.push(onValue(loc(owner?'':'/shared'),s=>{
+  if(currentRoomCode!==c)return
+  const first=!roomData;roomData=owner?unpack(s.val()):s.val()
   if(!getMyPlayer()){leaveRoom();return}
   if(first){
    connect()
    if(isModerator())subs.push(onValue(ref(db,'requests/'+c),x=>{requests=x.val()||{};draw()},fail))
-   subs.push(onValue(ref(db,'presence/'+c),x=>{presence=x.val()||{};draw()},fail))
+   subs.push(onValue(ref(db,'presence/'+c),x=>{presence=x.val()||{};document.querySelectorAll('.player-chip').forEach(chip=>{const dot=chip.firstElementChild;if(dot){const active=!!presence[chip.dataset.manageUid];dot.classList.toggle('bg-zinc-400',!active);dot.classList.toggle('bg-emerald-500',active)}})},fail))
   }
   if(roomData.buzz&&lastPlayedBuzzId!==roomData.buzz.buzzId){lastPlayedBuzzId=roomData.buzz.buzzId;playBuzzSound()}
   draw()
@@ -804,66 +842,117 @@ function leaveRoom(){
 }
 async function triggerBuzz(){
  const g=roomData,p=getMyPlayer()
- if(pending||!isConnected||p?.role!=='player'||!p.teamId||g.phase!=='TOSSUP_LIVE'||g.buzz||g.lockedOutTeams?.[p.teamId]||g.endAt&&serverNow()>=g.endAt)return
+ if(g?.timeUp||pending||!isConnected||p?.role!=='player'||!p.teamId||g.phase!=='TOSSUP_LIVE'||g.buzz||g.lockedOutTeams?.[p.teamId]||g.endAt&&serverNow()>=g.endAt)return
  getAudioCtx();pending=true
  try{
  const value={epoch:g.epoch,uid:myUid,name:p.name,teamId:p.teamId,buzzId:fresh(),timestamp:serverTimestamp(),sent:serverNow()}
- const r=await runTransaction(loc('/buzz'),b=>b===null?value:undefined,{applyLocally:false})
+ const r=await runTransaction(loc('/shared/buzz'),b=>isConnected&&b===null?value:undefined,{applyLocally:false})
  if(!r.committed)showToast('Another player buzzed first.')
  }catch(e){showToast('Buzz not accepted. Check deadline and connection.','error')}finally{pending=false}
 }
 function admit(uid,teamId){
  const req=requests[uid],c=currentRoomCode
  edit(g=>{if(!req||g.players[uid])return false
- g.players[uid]={uid,name:req.name,role:teamId?'player':'spectator',teamId:teamId||null,tu:0,pts:0,negs:0}
+ g.players[uid]={uid,name:req.name,role:teamId?'player':'spectator',teamId:teamId||null,slot:teamId?available(g,teamId,uid)[0]:null,tu:0,pts:0,negs:0}
  }).then(ok=>{if(ok)remove(ref(db,'requests/'+c+'/'+uid)).catch(fail)})
 }
 function addTeam(){edit(g=>{if(g.phase!=='READY'||g.questionNumber!==1||g.tie)return false
- const i=Object.keys(g.teams).length,id='t'+i;g.teams[id]={id,name:'Team '+(i+1),colorIdx:i%8,order:i,score:0};g.negRule='minus'})}
+ const i=Object.keys(g.teams).length,id='t'+i;g.teams[id]={id,name:'Team '+letter(i),colorIdx:i%8,order:i,score:0};g.negRule='minus'})}
 function openTeamEditModal(id){
  const t=roomData.teams[id],name=prompt('Team name',t.name)?.trim().slice(0,24)
  if(!name)return
  const v=prompt('Score — manual correction',t.score)
  if(v!==null&&/^-?\d{1,5}$/.test(v))edit(g=>{g.teams[id].name=name;g.teams[id].score=Number(v)})
 }
+function limitInputs(container,prefix,q,m){
+ container.innerHTML='<div class="fields">'+[['q','Toss-ups',q,9999,18],['m','Minutes per half',m,1440,8]].map(([key,title,val,max,fallback])=>{
+ const id=prefix+key
+ return '<div><label>'+title+'<input type="number" id="'+id+'" min="1" max="'+max+'" step="1" value="'+(val||fallback)+'"></label><label class="check"><input type="checkbox" id="'+id+'off" '+(!val?'checked':'')+'> Unlimited</label></div>'
+ }).join('')+'</div>'
+ for(const key of ['q','m']){
+ const id=prefix+key,box=$(id+'off')
+ box.onchange=()=>{$(id).disabled=box.checked};box.onchange()
+ }
+}
+function readLimits(prefix){
+ return ['q','m'].map(k=>$(prefix+k+'off').checked?0:(Number($(prefix+k).value)||NaN))
+}
+limitInputs($('new-limits'),'new',18,8)
 function openPlayerManageModal(uid){
- if(uid===myUid||!isModerator())return
- const ts=getTeamsArray()
- const a=prompt('Move '+roomData.players[uid].name+' to: 0 spectator, '+ts.map((t,i)=>(i+1)+' '+t.name).join(', ')+', X remove')
- if(!a)return
- edit(g=>{if(g.buzz?.uid===uid)return false
- if(a.toUpperCase()==='X')delete g.players[uid]
- else if(a==='0'||ts[Number(a)-1])Object.assign(g.players[uid],{role:a==='0'?'spectator':'player',teamId:ts[Number(a)-1]?.id||null})
- else return false})
+ if(uid===myUid||!isModerator()||!roomData.players[uid])return
+ const p=roomData.players[uid]
+ if(roomData.buzz?.uid===uid)return showToast('Rule on this buzz before moving the player.')
+ openModal('<section class="roster"><h3 id="roster-title"></h3><label>Role<select id="role"><option value="player">Player</option><option value="spectator">Spectator</option></select></label><div id="positions"><label>Team<select id="team"></select></label><label style="margin-top:12px">Recognition ID<select id="slot"></select></label></div><footer><button class="remove" id="remove-user">Remove</button><button id="cancel-user">Cancel</button><button class="primary" id="save-user">Save changes</button></footer></section>')
+ $('roster-title').textContent=p.name
+ const role=$('role'),team=$('team'),slot=$('slot')
+ role.value=p.role
+ for(const t of getTeamsArray())team.add(new Option(t.name+' ('+letter(t.order)+')',t.id))
+ if(p.teamId)team.value=p.teamId
+ function refresh(){
+ $('positions').hidden=role.value!=='player'
+ slot.replaceChildren()
+ for(const v of available(roomData,team.value,uid))slot.add(new Option(callSign(roomData,{teamId:team.value,slot:v}),v))
+ if(team.value===p.teamId&&p.slot)slot.value=p.slot
+ }
+ team.onchange=role.onchange=refresh;refresh()
+ $('cancel-user').onclick=closeModal
+ $('save-user').onclick=async()=>{
+ const teamId=role.value==='player'?team.value:null,seat=teamId?slot.value:null
+ if(await edit(g=>{
+ if(!g.players[uid]||g.buzz?.uid===uid||uid===g.owner||teamId&&!available(g,teamId,uid).includes(seat))return false
+ Object.assign(g.players[uid],{role:role.value,teamId,slot:seat})
+ }))closeModal()
+ }
+ $('remove-user').onclick=async()=>{if(confirm('Remove this participant and their leaderboard entry?')&&await edit(g=>{if(g.buzz?.uid===uid||uid===g.owner)return false;delete g.players[uid]}))closeModal()}
 }
 function openSettingsModal(){
- if(!isModerator())return showToast('Only the host manages this room.')
+ if(!isModerator())return
  const ts=getTeamsArray()
  openModal('<div class="p-5 overflow-y-auto" style="max-height:85vh"><b>Room settings</b><p class="my-3">Failed interrupt: '+(ts.length===2?'+4 to opponent':roomData.negRule==='all'?'+4 to each opponent':'−4 to interrupting team')+'</p><div id="settings"></div></div>')
  const el=$('settings')
+ if(!roomData.tie){
+ const fields=document.createElement('div');el.append(fields);limitInputs(fields,'edit',roomData.questions,roomData.minutes)
+ const hint=document.createElement('p');hint.style.fontSize='12px';hint.textContent='Changing minutes resets and pauses this half. Response windows stay at 5 and 20 seconds.';el.append(hint)
+ button(el,'Save limits',async()=>{
+ const [q,m]=readLimits('edit')
+ if(!Number.isInteger(q)||q<0||q>9999||q&&q<roomData.questionNumber||!Number.isInteger(m)||m<0||m>1440)return showToast('Check limits. Include at least the current question.','error')
+ if(await edit(g=>configure(g,q,m)))closeModal()
+ },true)
+ }
+ 
  if(ts.length>2&&roomData.phase==='READY'&&roomData.questionNumber===1)button(el,'Switch penalty format',()=>{edit(g=>{g.negRule=g.negRule==='all'?'minus':'all'});closeModal()})
  for(const p of getPlayersArray())if(p.uid!==myUid)button(el,p.name+' · '+p.role,()=>{closeModal();openPlayerManageModal(p.uid)})
  button(el,'Close',closeModal)
  button(el,'Delete room',async()=>{if(confirm('Export first. Permanently delete this match?')){
- const c=currentRoomCode;try{await update(ref(db),{['requests/'+c]:null,['presence/'+c]:null,['v2/'+c]:null})}catch(e){fail(e)}}})
+ const c=currentRoomCode;try{await update(ref(db),{['requests/'+c]:null,['presence/'+c]:null,['v3/'+c]:null})}catch(e){fail(e)}}})
 }
 function button(el,label,fn,primary=false){
  const b=document.createElement('button');b.textContent=label;b.className='px-3 py-2 m-1 rounded-xl text-sm font-semibold text-white '+(primary?'bg-indigo-600':'bg-zinc-700');b.onclick=fn;el.append(b)
 }
 function draw(){
  if(!roomData)return
+ const panel=$('stage-panel'),y=panel.scrollTop,x=$('subject-pills-bar').scrollLeft
+ drawState()
+ panel.scrollTop=y;$('subject-pills-bar').scrollLeft=x
+}
+function drawState(){
+ if(!roomData)return
  for(const p of getPlayersArray())p.online=!!presence[p.uid]
  renderRoom()
  const g=roomData,b=g.buzz,el=$('moderator-stage'),phase=g.phase
  el.replaceChildren()
  $('phase-badge').textContent=b?(g.recognized?'RECOGNIZED':'BUZZED'):({READY:'LOCKED · READ SUBJECT',TOSSUP_LIVE:g.endAt?'BUZZ WINDOW':'READING',BONUS:'BONUS',ENDED:'COMPLETE',REREAD:'REREAD FROM START',PAUSED:'PAUSED'})[phase]
- $('question-number-badge').textContent=(g.tie?'TB ':'Q')+g.questionNumber+(g.tie?'/5':'/18')
+ $('question-number-badge').textContent=(g.tie?'TB ':'Q')+g.questionNumber+(limit(g)===Infinity?' / ∞':' / '+limit(g))
  $('recognition').textContent=g.recognized?'Answer promptly':'Awaiting recognition'
  $('add-team-btn').hidden=!isModerator()||phase!=='READY'||g.questionNumber!==1||!!g.tie
- if(!isModerator()){tickTimers();return}
+ if(!isModerator()){
+ if(phase==='READY')$('phase-badge').textContent='LOCKED'
+ if(g.timeUp)$('phase-badge').textContent='TIME'
+ tickTimers();return
+ }
  const action=(label,a,primary)=>button(el,label,()=>act(a),primary)
  const note=s=>{let p=document.createElement('p');p.textContent=s;p.className='text-sm font-semibold my-2';el.append(p)}
- const ended=phase==='ENDED',out=!clock(g.halfClock,serverNow()),final=ended&&g.questionNumber>=(g.tie?5:18)||out&&g.half===2&&['READY','ENDED'].includes(phase)
+ const ended=phase==='ENDED',out=!clock(g.halfClock,serverNow()),final=ended&&g.questionNumber>=limit(g)||out&&g.half===2&&['READY','ENDED'].includes(phase)
  if(final){
   note('Match complete')
   const ts=getTeamsArray();if(ts.length===2&&ts[0].score===ts[1].score)action('Start 5-question tiebreak','tie',true)
@@ -911,22 +1000,33 @@ function draw(){
  }
  tickTimers()
 }
-let lastHalf=false
+let lastHalf=false,retryAfter=0
 function tickTimers(){
  const g=roomData;if(!g)return
  const n=serverNow(),h=Math.ceil(clock(g.halfClock,n)/1000),b=g.buzz
- $('half-clock-display').textContent=g.tie?'TB':String(Math.floor(h/60)).padStart(2,'0')+':'+String(h%60).padStart(2,'0')
+ $('half-clock-display').textContent=g.tie?'TB':g.halfClock.unlimited?'∞':String(Math.floor(h/60)).padStart(2,'0')+':'+String(h%60).padStart(2,'0')
  if(lastHalf!==(h===0)){lastHalf=!h;queueMicrotask(draw)}
- const el=$('q-timer-display'),ms=b?(g.recognized?g.recognized+2000-n:null):g.endAt?g.endAt-n:null
+ const el=$('q-timer-display')
+ if(!isModerator()){
+  el.textContent=g.timeUp?'TIME':'';el.hidden=!g.timeUp
+  if(!b&&g.timeUp&&lastSignal!==g.epoch+'end'){lastSignal=g.epoch+'end';playTimeUpSound()}
+  if(!isConnected||g.timeUp){$('big-buzz-btn').disabled=true;$('big-buzz-label').textContent=isConnected?'TIME':'OFFLINE';$('big-buzz-sub').textContent=isConnected?'Window closed':'Reconnecting…'}
+  return
+ }
+ el.hidden=false
+ const ms=b?(g.recognized?g.recognized+2000-n:null):g.endAt?g.endAt-n:null
  el.textContent=ms===null?'—':ms<=0?b?'STALL?':'TIME':(Math.ceil(ms/100)/10).toFixed(1)
  el.classList.toggle('text-rose-500',ms!==null&&ms<=0)
  if(!isConnected||ms!==null&&ms<=0&&!b){
  $('big-buzz-btn').disabled=true;$('big-buzz-label').textContent=isConnected?'TIME':'OFFLINE';$('big-buzz-sub').textContent=isConnected?'Window closed':'Reconnecting…'
  }
+ if(ms!==null&&ms<=0&&(b||g.phase==='BONUS')&&!g.timeUp&&!busy&&isConnected&&n>retryAfter){
+ retryAfter=n+1000;edit(s=>{s.timeUp=true},true)
+ }
  if(ms!==null&&!b){
  if(ms<=0){
  if(lastSignal!==g.epoch+'end'){lastSignal=g.epoch+'end';playTimeUpSound()}
- if(g.phase==='TOSSUP_LIVE'&&isModerator()&&!busy&&isConnected&&ms< -150)act('timeout')
+ if(g.phase==='TOSSUP_LIVE'&&isModerator()&&!busy&&isConnected&&ms< -80&&n>retryAfter){retryAfter=n+1000;act('timeout')}
  }else if(ms<=5000&&g.phase==='BONUS'&&lastSignal!==g.epoch+'warn'){lastSignal=g.epoch+'warn';playTone(940,.4);showToast('5 SECONDS')}
  }
 }
@@ -935,8 +1035,12 @@ function primary(){
  const a={READY:'open',ENDED:'next',REREAD:'reread',TOSSUP_LIVE:'done',BONUS:'done'}[g.phase]
  if(a&&!(a==='done'&&g.endAt))act(a)
 }
-function toggleHalfClock(){edit(g=>{if(g.tie)return false;const n=serverNow(),ms=clock(g.halfClock,n);if(ms<=0)return false;g.halfClock=g.halfClock.running?{running:false,remainingMs:ms}:{running:true,endAt:n+ms}},true)}
-function resetHalfClock(){const v=prompt('Set seconds remaining (0–480). Clock will pause.');if(v&&/^\d+$/.test(v)&&+v<=480)edit(g=>{g.halfClock={running:false,remainingMs:+v*1000}},true)}
+function toggleHalfClock(){edit(g=>{if(!g.minutes||g.tie)return false;const n=serverNow(),ms=clock(g.halfClock,n);if(ms<=0)return false;g.halfClock=g.halfClock.running?{running:false,remainingMs:ms}:{running:true,endAt:n+ms}},true)}
+function resetHalfClock(){
+ if(!isModerator()||!roomData.minutes||roomData.tie)return
+ const max=roomData.minutes*60,v=prompt('Seconds remaining (0–'+max+'). Clock will pause.')
+ if(v&&/^\d+$/.test(v)&&+v<=max)edit(g=>{g.halfClock={running:false,remainingMs:+v*1000}},true)
+}
 function openShortcutsModal(){alert('Space: open after subject / done reading / next. R: recognize. C: correct. W: wrong. B: bonus correct. H: half clock. Click team or player to edit. Use settings to manage spectators or close the room.')}
 
     function exportCSV() {
@@ -952,18 +1056,18 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
         .sort((a, b) => (b.pts || 0) - (a.pts || 0));
       players.forEach(p => {
         const tName = roomData.teams?.[p.teamId]?.name || 'Unassigned';
-        lines.push([csvEscape(p.name), csvEscape(tName), p.tu || 0, p.negs || 0, p.pts || 0].join(','));
+        lines.push([csvEscape(label(roomData,p)), csvEscape(tName), p.tu || 0, p.negs || 0, p.pts || 0].join(','));
       });
 
       lines.push('');
       // Section 2: Chronological Question Log
       lines.push('--- MATCH LOG ---');
-      lines.push(['Q#', 'Subject', 'Player', 'Team', 'Outcome', 'Points'].join(','));
+      lines.push(['Q#', ...(isModerator()?['Subject']:[]), 'Player', 'Team', 'Outcome', 'Points'].join(','));
       const logs = getLogArray().reverse();
       logs.forEach(e => {
         lines.push([
           `Q${Number(e.qNum) || 1}`,
-          csvEscape(e.subject || ''),
+          ...(isModerator()?[csvEscape(e.subject || '')]:[]),
           csvEscape(e.player || ''),
           csvEscape(e.team || ''),
           csvEscape(e.outcome || ''),
@@ -994,7 +1098,7 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
       // Header Controls
       document.getElementById('half-toggle-btn').textContent = `H${roomData.half || 1}`;
       const hcControls = document.getElementById('half-clock-controls');
-      hcControls.classList.toggle('hidden', !mod);
+      hcControls.hidden=!mod||roomData.tie||!roomData.minutes;hcControls.classList.toggle('hidden', !mod);
       hcControls.classList.toggle('flex', mod);
       document.getElementById('half-play-icon').classList.toggle('hidden', !!roomData.halfClock?.running);
       document.getElementById('half-pause-icon').classList.toggle('hidden', !roomData.halfClock?.running);
@@ -1032,7 +1136,7 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
               ${tPlayers.map(p => `
                 <button data-manage-uid="${escapeHtml(p.uid)}" class="player-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 ${p.uid === myUid ? 'ring-1 ring-indigo-500 font-semibold' : ''} ${mod ? 'hover:bg-indigo-500/20 cursor-pointer' : 'cursor-default'}">
                   <span class="w-1.5 h-1.5 rounded-full ${p.online === false ? 'bg-zinc-400' : 'bg-emerald-500'}"></span>
-                  ${escapeHtml(p.name)}
+                  ${escapeHtml(label(roomData,p))}
                 </button>
               `).join('') || `<span class="text-[11px] text-zinc-400 italic">No players</span>`}
             </div>
@@ -1060,7 +1164,7 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
       phaseBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${pm.cls}`;
 
       // Subject Pills
-      const subjBar = document.getElementById('subject-pills-bar');
+      const subjBar = document.getElementById('subject-pills-bar');subjBar.hidden=!mod; $('settings-btn').hidden=!mod; if(mod){
       subjBar.innerHTML = `<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-1 shrink-0">Subject:</span>` +
         SUBJECTS.map(s => {
           const active = roomData.subject === s;
@@ -1068,10 +1172,11 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
         }).join('');
       if (mod) {
         subjBar.querySelectorAll('.subj-pill').forEach(b => {
-          b.onclick=()=>{if(roomData.phase==='READY')edit(g=>{g.subject=b.dataset.subj})}
+          b.onclick=()=>{if(roomData.phase==='READY')edit(g=>{g.subject=b.dataset.subj},true)}
         });
       }
 
+      }else subjBar.replaceChildren();
       // Active Buzz Alert
       const buzzCard = document.getElementById('buzz-alert-card');
       if (roomData.buzz) {
@@ -1079,7 +1184,7 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
         const team = roomData.teams?.[b.teamId];
         const col = getTeamColor(team?.colorIdx ?? 0);
         buzzCard.className = `rounded-2xl p-5 sm:p-6 border-2 shadow-lg transition-all ${col.soft} ${col.border}`;
-        document.getElementById('buzz-player-name').textContent = b.name;
+        document.getElementById('buzz-player-name').textContent = label(roomData,roomData.players[b.uid])||b.name;
         const badge = document.getElementById('buzz-team-badge');
         badge.textContent = team?.name || 'Team';
         badge.className = `px-2.5 py-0.5 rounded-md text-xs font-bold text-white ${col.bg}`;
@@ -1152,7 +1257,7 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
           return `
             <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800/80 border-l-4 ${borderCls}">
               <div class="flex items-center justify-between gap-2 mb-0.5">
-                <span class="text-[10px] font-mono font-bold text-zinc-400">Q${Number(e.qNum) || 1} • ${escapeHtml(e.subject || 'General')}</span>
+                <span class="text-[10px] font-mono font-bold text-zinc-400">Q${Number(e.qNum) || 1} ${mod?'· '+escapeHtml(e.subject || 'General'):''}</span>
                 <span class="text-[11px] font-mono font-bold tabular-nums">${escapeHtml(e.points || '')}</span>
               </div>
               <div class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">${escapeHtml(e.player || '')} <span class="font-normal text-zinc-500">(${escapeHtml(e.team || '')})</span></div>
@@ -1175,9 +1280,9 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
           const team = roomData.teams?.[p.teamId];
           const col = getTeamColor(team?.colorIdx ?? 0);
           return `
-            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+            <tr data-stat-user="${escapeHtml(p.uid)}" class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
               <td class="py-2.5 px-3">
-                <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(p.name)}</div>
+                <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(label(roomData,p))}</div>
                 <div class="text-[10px] font-medium ${col.text}">${escapeHtml(team?.name || 'Unassigned')}</div>
               </td>
               <td class="py-2.5 px-2 text-center font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">${Number(p.tu) || 0}</td>
@@ -1188,6 +1293,7 @@ function openShortcutsModal(){alert('Space: open after subject / done reading / 
         }).join('');
       }
 
+      if(mod)statsBody.querySelectorAll('[data-stat-user]').forEach(row=>{row.style.cursor='pointer';row.onclick=()=>openPlayerManageModal(row.dataset.statUser)})
       tickTimers();
     }
 
