@@ -54,7 +54,7 @@
     .buzz-ready-ring {
       animation: pulse-ring 2.2s infinite;
     }
-  </style>
+  [hidden]{display:none!important}#room-view>header>div{overflow-x:auto}#phase-badge{white-space:normal}#moderator-stage button{margin:4px}#modal-content{max-height:90vh;overflow:auto}</style>
 </head>
 <body class="bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col selection:bg-indigo-500/30">
 
@@ -65,7 +65,7 @@
   <div id="permission-banner" class="hidden bg-rose-600 text-white px-4 py-3 text-xs sm:text-sm font-medium z-50">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <span>
-        <strong>Firebase Permission Denied:</strong> Open Firebase Console → Realtime Database → Rules and allow read/write under <code class="bg-black/20 px-1.5 py-0.5 rounded">/rooms</code>.
+        <strong>Firebase Permission Denied:</strong> Access denied. Check your invitation or ask the host.
       </span>
       <button id="dismiss-perm-banner" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold">Dismiss</button>
     </div>
@@ -86,7 +86,7 @@
           <div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
             SB
           </div>
-          <span class="font-bold tracking-tight text-base">bowl.science</span>
+          <span class="font-bold tracking-tight text-base">Nona Science</span>
           <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
             Multi-Team
           </span>
@@ -109,7 +109,7 @@
       <div class="w-full max-w-4xl">
         <div class="text-center mb-8">
           <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2.5">
-            Science Bowl Online, <span class="text-indigo-600 dark:text-indigo-400">Unlimited Teams</span>
+            Science Bowl Online, <span class="text-indigo-600 dark:text-indigo-400">Team Practice</span>
           </h1>
           <p class="text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto text-sm sm:text-base">
             Real-time multiplayer buzzers, synchronized 5s/20s timers, per-team lockouts, and CSV stat export. Built for 8+ players on desktop and mobile.
@@ -163,21 +163,21 @@
                 </div>
                 <div>
                   <h2 class="font-bold text-lg leading-tight">Join a Room</h2>
-                  <p class="text-xs text-zinc-500 dark:text-zinc-400">Enter the 5-character room code</p>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400">Enter the 10-character room code</p>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label for="join-code-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Room Code</label>
-                  <input id="join-code-input" type="text" maxlength="5" placeholder="K7M2P"
+                  <input id="join-code-input" type="text" maxlength="10" placeholder="AB34C7D912"
                     class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-mono font-bold uppercase tracking-widest" />
                 </div>
                 <div>
                   <label for="join-role-select" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Join As</label>
                   <select id="join-role-select" class="w-full px-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
                     <option value="player" selected>Player</option>
-                    <option value="moderator">Moderator</option>
+                    
                     <option value="spectator">Spectator</option>
                   </select>
                 </div>
@@ -216,7 +216,7 @@
             <span>Copy Invite Link</span>
           </button>
 
-          <span id="room-conn-pill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+          <span id="room-conn-pill" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
             <span class="conn-dot w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             <span class="conn-text">Live</span>
           </span>
@@ -224,7 +224,7 @@
 
         <!-- Center: 8:00 Half Clock -->
         <div class="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1">
-          <button id="half-toggle-btn" class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300 dark:hover:bg-zinc-700 transition" title="Toggle Half 1 / Half 2">
+          <button id="half-toggle-btn" class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300 dark:hover:bg-zinc-700 transition" title="Current half">
             H1
           </button>
           <span id="half-clock-display" class="font-mono font-bold text-sm sm:text-base tabular-nums w-12 text-center">08:00</span>
@@ -233,7 +233,7 @@
               <svg id="half-play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
               <svg id="half-pause-icon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
             </button>
-            <button id="half-reset-btn" class="p-1 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition" title="Reset Half Clock to 8:00">
+            <button id="half-reset-btn" class="p-1 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition" title="Adjust half clock">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </button>
           </div>
@@ -310,16 +310,6 @@
               <div id="q-timer-display" class="font-mono font-extrabold text-2xl sm:text-3xl tabular-nums tracking-tight text-zinc-900 dark:text-zinc-100 min-w-[4.5rem] text-right">
                 05.0
               </div>
-              <div id="mod-timer-controls" class="hidden items-center gap-1.5">
-                <button id="timer-5s-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-indigo-600 hover:text-white transition" title="Start 5s Toss-Up Timer (Key: T)">5s (T)</button>
-                <button id="timer-20s-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-indigo-600 hover:text-white transition" title="Start 20s Bonus Timer (Key: G)">20s (G)</button>
-                <button id="timer-pause-btn" class="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition" title="Pause Timer">
-                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                </button>
-                <button id="timer-reset-btn" class="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition" title="Reset Timer">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                </button>
-              </div>
             </div>
           </div>
 
@@ -344,7 +334,7 @@
               <div class="hidden sm:block">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-black/10 dark:bg-white/10">
                   <span class="w-2 h-2 rounded-full bg-current animate-ping"></span>
-                  Awaiting Recognition
+                  <span id="recognition">Awaiting recognition</span>
                 </span>
               </div>
             </div>
@@ -374,55 +364,6 @@
 
           <!-- MODERATOR CONTROL DECK -->
           <div id="moderator-stage" class="hidden space-y-3">
-            <!-- Scoring Actions when BUZZED -->
-            <div id="mod-buzzed-actions" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <button id="btn-correct" class="py-3.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-sm transition flex flex-col items-center justify-center">
-                <span>Correct (+4)</span>
-                <span class="text-[10px] font-normal opacity-80 mt-0.5">To Bonus • Key C</span>
-              </button>
-              <button id="btn-incorrect" class="py-3.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-sm transition flex flex-col items-center justify-center">
-                <span>Incorrect (0)</span>
-                <span class="text-[10px] font-normal opacity-80 mt-0.5">Lock Team • Key W</span>
-              </button>
-              <button id="btn-neg" class="py-3.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-sm transition flex flex-col items-center justify-center">
-                <span id="btn-neg-label">Interrupt (-4)</span>
-                <span class="text-[10px] font-normal opacity-80 mt-0.5">Lock Team • Key I</span>
-              </button>
-              <button id="btn-clear-buzz" class="py-3.5 px-3 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-bold text-sm transition flex flex-col items-center justify-center">
-                <span>Clear Buzz</span>
-                <span class="text-[10px] font-normal opacity-70 mt-0.5">No Lock • Space</span>
-              </button>
-            </div>
-
-            <!-- Scoring Actions when BONUS -->
-            <div id="mod-bonus-actions" class="hidden grid grid-cols-2 gap-3">
-              <button id="btn-bonus-correct" class="py-4 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-sm transition flex flex-col items-center justify-center">
-                <span>Bonus Correct (+10)</span>
-                <span class="text-xs font-normal opacity-80 mt-0.5">Next Question • Key B</span>
-              </button>
-              <button id="btn-bonus-missed" class="py-4 px-4 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-white font-bold text-base shadow-sm transition flex flex-col items-center justify-center">
-                <span>Bonus Missed (0)</span>
-                <span class="text-xs font-normal opacity-80 mt-0.5">Next Question • Space</span>
-              </button>
-            </div>
-
-            <!-- Always-Available Moderator Utility Bar -->
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <button id="btn-unlock-next" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
-                  Unlock / Next Toss-Up (Space)
-                </button>
-                <button id="btn-lock-all" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
-                  Lock All
-                </button>
-                <button id="btn-undo" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold transition">
-                  Undo Last Score
-                </button>
-              </div>
-              <span class="text-[11px] text-zinc-400 hidden sm:inline">
-                Click any team or player chip to edit
-              </span>
-            </div>
           </div>
 
         </section>
@@ -526,11 +467,7 @@
     // -----------------------------------------------------------------------
     // 3. LOCAL STATE & PERSISTENT PLAYER ID
     // -----------------------------------------------------------------------
-    let myUid = localStorage.getItem('scibowl_uid');
-    if (!myUid) {
-      myUid = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-      localStorage.setItem('scibowl_uid', myUid);
-    }
+import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
     let selectedStartTeams = 3;
     let serverTimeOffset = 0;
@@ -556,11 +493,7 @@
       document.querySelectorAll('.conn-text').forEach(txt => {
         txt.textContent = isConnected ? 'Connected' : 'Reconnecting...';
       });
-      if (isConnected && currentRoomCode && roomData?.players?.[myUid]) {
-        const onlineRef = ref(db, `rooms/${currentRoomCode}/players/${myUid}/online`);
-        onDisconnect(onlineRef).set(false);
-        set(onlineRef, true).catch(() => {});
-      }
+if(currentRoomCode&&roomData){if(isConnected)connect();draw()}
     });
 
     onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
@@ -702,13 +635,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
-    }
-
     function getTeamsArray() {
       if (!roomData?.teams) return [];
       return Object.values(roomData.teams).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -723,7 +649,7 @@
       if (!roomData?.log) return [];
       return Object.entries(roomData.log)
         .map(([key, val]) => ({ ...val, _key: key }))
-        .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        .sort((a, b) => (b.seq || 0) - (a.seq || 0));
     }
 
     function getMyPlayer() {
@@ -731,858 +657,291 @@
     }
 
     function isModerator() {
-      return getMyPlayer()?.role === 'moderator';
+      return roomData?.owner===myUid && getMyPlayer()?.role === 'moderator';
     }
 
     function getTeamColor(idx) {
       return TEAM_COLORS[(idx || 0) % TEAM_COLORS.length];
     }
 
-    // -----------------------------------------------------------------------
-    // 6. ROOM CREATION, JOINING & PRESENCE
-    // -----------------------------------------------------------------------
-    async function createRoom() {
-      const nameInput = document.getElementById('display-name-input');
-      const name = nameInput.value.trim() || 'Moderator';
-      localStorage.setItem('scibowl_name', name);
+// Match engine. Every host action runs against the current database snapshot.
+const fresh=()=>crypto.randomUUID()
+const clock=(c,n)=>c.running?Math.max(0,c.endAt-n):c.remainingMs
+function game(count,uid,name){
+ const teams={}
+ for(let i=0;i<count;i++)teams['t'+i]={id:'t'+i,name:'Team '+String.fromCharCode(65+i),score:0,colorIdx:i,order:i}
+ return {owner:uid,createdAt:Date.now(),players:{[uid]:{uid,name,role:'moderator'}},teams,questionNumber:1,phase:'READY',subject:'Biology',epoch:fresh(),rev:0,half:1,halfClock:{running:false,remainingMs:480000},negRule:count===2?'all':'minus'}
+}
+function advance(g,a,n,id){
+ const b=g.buzz, t=b?.teamId, p=g.players[b?.uid], teams=Object.keys(g.teams), live=g.phase==='TOSSUP_LIVE', bonus=g.phase==='BONUS'
+ const expired=g.endAt && n>=g.endAt
+ const log=(outcome,points='0',team=t,player=b?.name||'—')=>{
+  g.log??={};g.log[id]={ts:n,seq:g.rev+1,qNum:g.questionNumber,subject:g.subject,player,team:g.teams[team]?.name||'—',outcome,points}
+ }
+ const reset=(phase,ms=0)=>{g.phase=phase;delete g.buzz;delete g.recognized;delete g.interruptOverride;g.epoch=id;g.opened=n;g.endAt=ms?n+ms:0}
+ const end=()=>{reset('ENDED');delete g.bonusTeamId}
+ const before=structuredClone(g);delete before.undo;delete before.log;delete before.halfClock
+ if(a==='undo'){
+  if(!g.undo)return
+  const {state,key}=g.undo
+  if(g.log)delete g.log[key]
+  const restored={...state,halfClock:g.halfClock,rev:g.rev+1,epoch:id,log:g.log||{}}
+  if(restored.buzz)restored.buzz.epoch=id
+  else if(restored.endAt)restored.endAt=n+(restored.phase==='BONUS'?20000:5000)
+  return restored
+ }
+ if(a==='open' && g.phase==='READY' && clock(g.halfClock,n)>0){
+  if(!g.halfClock.running)g.halfClock={running:true,endAt:n+g.halfClock.remainingMs}
+  reset('TOSSUP_LIVE')
+ }else if(a==='done' && (live||bonus)&&!b&&!g.endAt){
+  g.endAt=n+(bonus?20000:5000)
+ }else if(a==='timeout' && expired&&!b&&(live||bonus)){
+  log(bonus?'Bonus time expired':'No buzz','0',g.bonusTeamId);end()
+ }else if(a==='next'&&g.phase==='ENDED'){
+  if(!g.tie&&g.questionNumber>=18||!clock(g.halfClock,n)&&g.half===2||g.tie&&g.questionNumber%5===0)return
+  if(!clock(g.halfClock,n))return
+  g.questionNumber++;delete g.lockedOutTeams;reset('READY')
+ }else if(a==='half'&&['READY','ENDED'].includes(g.phase)&&g.half===1&&!clock(g.halfClock,n)&&g.questionNumber<18&&!g.tie){
+  if(g.phase==='ENDED')g.questionNumber++
+  g.half=2;g.halfClock={remainingMs:480000,running:false};delete g.lockedOutTeams;reset('READY')
+ }else if(a==='tie'&&['READY','ENDED'].includes(g.phase)&&(g.tie||g.questionNumber>=18&&g.phase==='ENDED'||g.half===2&&!clock(g.halfClock,n))&&teams.length===2&&g.teams[teams[0]].score===g.teams[teams[1]].score){
+  g.tie=true;g.questionNumber=1;g.halfClock={running:false,remainingMs:480000};delete g.lockedOutTeams;reset('READY')
+ }else if(a==='recognize'&&b&&!g.recognized){g.recognized=n}
+ else if(a==='override'&&b){g.interruptOverride=!(g.interruptOverride??!g.endAt)}
+ else if(a==='clear'&&b){reset('TOSSUP_LIVE',g.endAt?5000:0)}
+ else if(a==='correct'&&b&&p){
+  g.teams[t].score+=4;p.tu=(p.tu||0)+1;p.pts=(p.pts||0)+4
+  log('Toss-up correct','+4');if(g.tie)end();else{reset('BONUS');g.bonusTeamId=t}
+ }else if(['wrong','blurt','stall','communication'].includes(a)&&b&&p){
+  const early=g.interruptOverride??!g.endAt
+  let pts='0'
+  if(early){
+   p.negs=(p.negs||0)+1;p.pts=(p.pts||0)-4
+   if(teams.length===2||g.negRule==='all'){for(const k of teams)if(k!==t)g.teams[k].score+=4;pts='+4 each opponent'}
+   else{g.teams[t].score-=4;pts='-4'}
+  }
+  log((early?'Interrupt · ':'')+a,pts);g.lockedOutTeams??={};g.lockedOutTeams[t]=true
+  if(teams.every(k=>g.lockedOutTeams[k]))end()
+  else reset(early?'REREAD':'TOSSUP_LIVE',early?0:5000)
+ }else if(a==='reread'&&g.phase==='REREAD'){reset('TOSSUP_LIVE')}
+ else if((a==='hit'||a==='miss')&&bonus){
+  if(a==='hit')g.teams[g.bonusTeamId].score+=10
+  log(a==='hit'?'Bonus correct':'Bonus missed',a==='hit'?'+10':'0',g.bonusTeamId,'Captain');end()
+ }else if(a==='void'&&(bonus||live||g.phase==='REREAD')){log('Moderator ended play');end()}
+ else if(a==='pause'&&live&&!b&&!expired){g.saved=g.endAt?g.endAt-n:0;reset('PAUSED')}
+ else if(a==='resume'&&g.phase==='PAUSED'){reset('TOSSUP_LIVE',g.saved);delete g.saved}
+ else return
+ if(g.tie)g.halfClock={running:false,remainingMs:480000}
+ if(g.log?.[id])g.undo={state:before,key:id}
+ g.rev++;return g
+}
+const $=id=>document.getElementById(id)
+const auth=getAuth(app)
+let myUid,requests={},presence={},subs=[],busy=false,pending=false,session,waitSub,lastSignal=''
+const ready=auth.authStateReady().then(async()=>{myUid=(auth.currentUser||(await signInAnonymously(auth)).user).uid}).catch(()=>showToast('Enable Firebase Anonymous sign-in and reload.','error'))
+const loc=(path='')=>ref(db,'v2/'+currentRoomCode+path)
+const fail=e=>handleFirebaseError(e,'Action failed. Check connection and permissions.')
+const token=g=>[g.rev,g.epoch,g.buzz?.buzzId].join(':')
+async function host(fn){
+ if(!isModerator()||busy||!isConnected)return
+ const expected=token(roomData),id=fresh(),now=serverNow()
+ busy=true
+ try{
+  const result=await runTransaction(loc(),g=>{
+   if(!g||token(g)!==expected||g.owner!==myUid)return
+   return fn(g,now,id)
+  },{applyLocally:false})
+  if(!result.committed)showToast('State changed or action unavailable. Check the room.','error')
+  return result.committed
+ }catch(e){fail(e)}finally{busy=false}
+}
+function edit(fn,keep=false){return host(g=>{if(fn(g)===false)return;if(!keep)delete g.undo;g.rev++;return g})}
+function act(a){return host((g,n,id)=>advance(g,a,n,id))}
+async function connect(){
+ if(!currentRoomCode||!isConnected||!roomData)return
+ const r=ref(db,'presence/'+currentRoomCode+'/'+myUid+'/'+fresh());session=r
+ try{await onDisconnect(r).remove();if(session===r)await set(r,true)}catch(e){if(session===r)fail(e)}
+}
+async function start(create){
+ getAudioCtx();await ready
+ if(!myUid||!isConnected)return showToast('Wait for Firebase connection and sign-in.','error')
+ const name=$('display-name-input').value.trim().slice(0,24)
+ if(!name)return showToast('Enter a display name.','error')
+ localStorage.setItem('scibowl_name',name)
+ const c=create?fresh().replaceAll('-','').slice(0,10).toUpperCase():$('join-code-input').value.trim().toUpperCase()
+ if(!/^[A-F0-9]{10}$/.test(c))return showToast('Enter the 10-character code.','error')
+ waitSub?.();waitSub=null
+ try{
+  if(create){await set(ref(db,'v2/'+c),game(selectedStartTeams,myUid,name));enter(c);return}
+  const me=ref(db,'v2/'+c+'/players/'+myUid)
+  if((await get(me)).exists())return enter(c)
+  await set(ref(db,'requests/'+c+'/'+myUid),{name,role:$('join-role-select').value})
+  $('join-room-btn').textContent='Waiting for host approval…'
+  waitSub=onValue(me,s=>{if(s.exists()){waitSub?.();waitSub=null;enter(c)}},fail)
+ }catch(e){fail(e)}
+}
+function enter(c){
+ currentRoomCode=c;history.replaceState({},'','?room='+c)
+ $('landing-view').classList.add('hidden');$('room-view').classList.remove('hidden');$('room-view').classList.add('flex')
+ $('header-room-code').textContent=c
+ subs.push(onValue(loc(),s=>{
+  const first=!roomData;roomData=s.val()
+  if(!getMyPlayer()){leaveRoom();return}
+  if(first){
+   connect()
+   if(isModerator())subs.push(onValue(ref(db,'requests/'+c),x=>{requests=x.val()||{};draw()},fail))
+   subs.push(onValue(ref(db,'presence/'+c),x=>{presence=x.val()||{};draw()},fail))
+  }
+  if(roomData.buzz&&lastPlayedBuzzId!==roomData.buzz.buzzId){lastPlayedBuzzId=roomData.buzz.buzzId;playBuzzSound()}
+  draw()
+ },e=>{leaveRoom();fail(e)}))
+ timerInterval=setInterval(tickTimers,50)
+}
+function leaveRoom(){
+ for(const f of subs)f();subs=[];clearInterval(timerInterval);session&&remove(session).catch(()=>{});session=null
+ currentRoomCode=roomData=null;presence={};requests={};closeModal();history.replaceState({},'',location.pathname)
+ $('room-view').classList.add('hidden');$('room-view').classList.remove('flex');$('landing-view').classList.remove('hidden');$('join-room-btn').textContent='Join room'
+}
+async function triggerBuzz(){
+ const g=roomData,p=getMyPlayer()
+ if(pending||!isConnected||p?.role!=='player'||!p.teamId||g.phase!=='TOSSUP_LIVE'||g.buzz||g.lockedOutTeams?.[p.teamId]||g.endAt&&serverNow()>=g.endAt)return
+ getAudioCtx();pending=true
+ try{
+ const value={epoch:g.epoch,uid:myUid,name:p.name,teamId:p.teamId,buzzId:fresh(),timestamp:serverTimestamp(),sent:serverNow()}
+ const r=await runTransaction(loc('/buzz'),b=>b===null?value:undefined,{applyLocally:false})
+ if(!r.committed)showToast('Another player buzzed first.')
+ }catch(e){showToast('Buzz not accepted. Check deadline and connection.','error')}finally{pending=false}
+}
+function admit(uid,teamId){
+ const req=requests[uid],c=currentRoomCode
+ edit(g=>{if(!req||g.players[uid])return false
+ g.players[uid]={uid,name:req.name,role:teamId?'player':'spectator',teamId:teamId||null,tu:0,pts:0,negs:0}
+ }).then(ok=>{if(ok)remove(ref(db,'requests/'+c+'/'+uid)).catch(fail)})
+}
+function addTeam(){edit(g=>{if(g.phase!=='READY'||g.questionNumber!==1||g.tie)return false
+ const i=Object.keys(g.teams).length,id='t'+i;g.teams[id]={id,name:'Team '+(i+1),colorIdx:i%8,order:i,score:0};g.negRule='minus'})}
+function openTeamEditModal(id){
+ const t=roomData.teams[id],name=prompt('Team name',t.name)?.trim().slice(0,24)
+ if(!name)return
+ const v=prompt('Score — manual correction',t.score)
+ if(v!==null&&/^-?\d{1,5}$/.test(v))edit(g=>{g.teams[id].name=name;g.teams[id].score=Number(v)})
+}
+function openPlayerManageModal(uid){
+ if(uid===myUid||!isModerator())return
+ const ts=getTeamsArray()
+ const a=prompt('Move '+roomData.players[uid].name+' to: 0 spectator, '+ts.map((t,i)=>(i+1)+' '+t.name).join(', ')+', X remove')
+ if(!a)return
+ edit(g=>{if(g.buzz?.uid===uid)return false
+ if(a.toUpperCase()==='X')delete g.players[uid]
+ else if(a==='0'||ts[Number(a)-1])Object.assign(g.players[uid],{role:a==='0'?'spectator':'player',teamId:ts[Number(a)-1]?.id||null})
+ else return false})
+}
+function openSettingsModal(){
+ if(!isModerator())return showToast('Only the host manages this room.')
+ const ts=getTeamsArray()
+ openModal('<div class="p-5 overflow-y-auto" style="max-height:85vh"><b>Room settings</b><p class="my-3">Failed interrupt: '+(ts.length===2?'+4 to opponent':roomData.negRule==='all'?'+4 to each opponent':'−4 to interrupting team')+'</p><div id="settings"></div></div>')
+ const el=$('settings')
+ if(ts.length>2&&roomData.phase==='READY'&&roomData.questionNumber===1)button(el,'Switch penalty format',()=>{edit(g=>{g.negRule=g.negRule==='all'?'minus':'all'});closeModal()})
+ for(const p of getPlayersArray())if(p.uid!==myUid)button(el,p.name+' · '+p.role,()=>{closeModal();openPlayerManageModal(p.uid)})
+ button(el,'Close',closeModal)
+ button(el,'Delete room',async()=>{if(confirm('Export first. Permanently delete this match?')){
+ const c=currentRoomCode;try{await update(ref(db),{['requests/'+c]:null,['presence/'+c]:null,['v2/'+c]:null})}catch(e){fail(e)}}})
+}
+function button(el,label,fn,primary=false){
+ const b=document.createElement('button');b.textContent=label;b.className='px-3 py-2 m-1 rounded-xl text-sm font-semibold text-white '+(primary?'bg-indigo-600':'bg-zinc-700');b.onclick=fn;el.append(b)
+}
+function draw(){
+ if(!roomData)return
+ for(const p of getPlayersArray())p.online=!!presence[p.uid]
+ renderRoom()
+ const g=roomData,b=g.buzz,el=$('moderator-stage'),phase=g.phase
+ el.replaceChildren()
+ $('phase-badge').textContent=b?(g.recognized?'RECOGNIZED':'BUZZED'):({READY:'LOCKED · READ SUBJECT',TOSSUP_LIVE:g.endAt?'BUZZ WINDOW':'READING',BONUS:'BONUS',ENDED:'COMPLETE',REREAD:'REREAD FROM START',PAUSED:'PAUSED'})[phase]
+ $('question-number-badge').textContent=(g.tie?'TB ':'Q')+g.questionNumber+(g.tie?'/5':'/18')
+ $('recognition').textContent=g.recognized?'Answer promptly':'Awaiting recognition'
+ $('add-team-btn').hidden=!isModerator()||phase!=='READY'||g.questionNumber!==1||!!g.tie
+ if(!isModerator()){tickTimers();return}
+ const action=(label,a,primary)=>button(el,label,()=>act(a),primary)
+ const note=s=>{let p=document.createElement('p');p.textContent=s;p.className='text-sm font-semibold my-2';el.append(p)}
+ const ended=phase==='ENDED',out=!clock(g.halfClock,serverNow()),final=ended&&g.questionNumber>=(g.tie?5:18)||out&&g.half===2&&['READY','ENDED'].includes(phase)
+ if(final){
+  note('Match complete')
+  const ts=getTeamsArray();if(ts.length===2&&ts[0].score===ts[1].score)action('Start 5-question tiebreak','tie',true)
+ }else if(out&&(ended||phase==='READY')){note('Half over · take a 2-minute break');action('Begin half 2','half',true)}
+ else if(phase==='READY')action('Subject announced · open buzzers (Space)','open',true)
+ else if(ended)action('Next toss-up (Space)','next',true)
+ else if(phase==='REREAD')action('Subject repeated · reopen (Space)','reread',true)
+ else if(phase==='PAUSED')action('Resume','resume',true)
+ else if(b){
+  note((g.interruptOverride??!g.endAt)?'Interrupt · failed answer penalized':'Fully read · no interrupt penalty')
+  if(!g.recognized)action('Recognized (R)','recognize',true)
+  else{action('Correct +4 (C)','correct',true);action('Wrong (W)','wrong');action('Stall','stall')}
+  action('Blurt','blurt');action('Communication','communication');action('Correct interrupt status','override');action('Clear accidental buzz','clear')
+ }else if(phase==='BONUS'){
+  if(!g.endAt)action('Done reading · 20 s (Space)','done',true)
+  action('Captain correct +10 (B)','hit');action('Miss / no answer','miss')
+  note('At TIME, count only an answer already started with hand raised.')
+ }else{
+  if(!g.endAt)action('Done reading · 5 s (Space)','done',true)
+  action('Pause buzzers','pause')
+ }
+ if(phase==='TOSSUP_LIVE'&&!b)button(el,'Communication without buzz',()=>{
+  const teams=getTeamsArray().filter(t=>!g.lockedOutTeams?.[t.id])
+  const choice=prompt('Which team lost its opportunity? '+teams.map((t,i)=>(i+1)+' '+t.name).join(', '))
+  const team=teams[Number(choice)-1]
+  if(!team)return
+  host((s,n,id)=>{
+   if(s.buzz||s.phase!=='TOSSUP_LIVE'||s.endAt&&n>=s.endAt)return
+   const uid='temporary_'+id
+   s.players[uid]={name:'Team violation'}
+   s.buzz={uid,name:'Team violation',teamId:team.id}
+   const result=advance(s,'communication',n,id)
+   if(!result)return
+   delete result.players[uid];delete result.undo.state.players[uid];delete result.undo.state.buzz
+   return result
+  })
+ })
+ if(g.undo)action('Undo last ruling','undo')
+ if(['TOSSUP_LIVE','REREAD','BONUS'].includes(phase))button(el,'End question',()=>{if(confirm('End without awarding additional points?'))act('void')})
+ for(const [uid,r] of Object.entries(requests)){
+  if(g.players[uid])continue
+  note(r.name+' requests '+r.role)
+  for(const t of getTeamsArray())button(el,'Admit · '+t.name,()=>admit(uid,t.id))
+  button(el,'Spectator',()=>admit(uid,null));button(el,'Decline',()=>remove(ref(db,'requests/'+currentRoomCode+'/'+uid)).catch(fail))
+ }
+ tickTimers()
+}
+let lastHalf=false
+function tickTimers(){
+ const g=roomData;if(!g)return
+ const n=serverNow(),h=Math.ceil(clock(g.halfClock,n)/1000),b=g.buzz
+ $('half-clock-display').textContent=g.tie?'TB':String(Math.floor(h/60)).padStart(2,'0')+':'+String(h%60).padStart(2,'0')
+ if(lastHalf!==(h===0)){lastHalf=!h;queueMicrotask(draw)}
+ const el=$('q-timer-display'),ms=b?(g.recognized?g.recognized+2000-n:null):g.endAt?g.endAt-n:null
+ el.textContent=ms===null?'—':ms<=0?b?'STALL?':'TIME':(Math.ceil(ms/100)/10).toFixed(1)
+ el.classList.toggle('text-rose-500',ms!==null&&ms<=0)
+ if(!isConnected||ms!==null&&ms<=0&&!b){
+ $('big-buzz-btn').disabled=true;$('big-buzz-label').textContent=isConnected?'TIME':'OFFLINE';$('big-buzz-sub').textContent=isConnected?'Window closed':'Reconnecting…'
+ }
+ if(ms!==null&&!b){
+ if(ms<=0){
+ if(lastSignal!==g.epoch+'end'){lastSignal=g.epoch+'end';playTimeUpSound()}
+ if(g.phase==='TOSSUP_LIVE'&&isModerator()&&!busy&&isConnected&&ms< -150)act('timeout')
+ }else if(ms<=5000&&g.phase==='BONUS'&&lastSignal!==g.epoch+'warn'){lastSignal=g.epoch+'warn';playTone(940,.4);showToast('5 SECONDS')}
+ }
+}
+function primary(){
+ const g=roomData;if(!g||g.buzz)return
+ const a={READY:'open',ENDED:'next',REREAD:'reread',TOSSUP_LIVE:'done',BONUS:'done'}[g.phase]
+ if(a&&!(a==='done'&&g.endAt))act(a)
+}
+function toggleHalfClock(){edit(g=>{if(g.tie)return false;const n=serverNow(),ms=clock(g.halfClock,n);if(ms<=0)return false;g.halfClock=g.halfClock.running?{running:false,remainingMs:ms}:{running:true,endAt:n+ms}},true)}
+function resetHalfClock(){const v=prompt('Set seconds remaining (0–480). Clock will pause.');if(v&&/^\d+$/.test(v)&&+v<=480)edit(g=>{g.halfClock={running:false,remainingMs:+v*1000}},true)}
+function openShortcutsModal(){alert('Space: open after subject / done reading / next. R: recognize. C: correct. W: wrong. B: bonus correct. H: half clock. Click team or player to edit. Use settings to manage spectators or close the room.')}
 
-      const code = generateRoomCode();
-      const letters = ['A', 'B', 'C', 'D'];
-      const teamsObj = {};
-      for (let i = 0; i < selectedStartTeams; i++) {
-        const tid = `team_${i + 1}`;
-        teamsObj[tid] = {
-          id: tid,
-          name: `Team ${letters[i]}`,
-          score: 0,
-          colorIdx: i % TEAM_COLORS.length,
-          order: i,
-        };
-      }
-
-      const initialRoom = {
-        code,
-        createdAt: serverTimestamp(),
-        phase: 'TOSSUP_LIVE',
-        questionNumber: 1,
-        subject: 'Biology',
-        negRule: selectedStartTeams === 2 ? 'plus4_opp' : 'minus4',
-        half: 1,
-        halfClock: { running: false, remainingMs: 8 * 60 * 1000, endAt: null },
-        qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
-        teams: teamsObj,
-        lockedOutTeams: null,
-        buzz: null,
-        bonusTeamId: null,
-        players: {
-          [myUid]: {
-            uid: myUid,
-            name,
-            role: 'moderator',
-            teamId: null,
-            tu: 0,
-            negs: 0,
-            pts: 0,
-            online: true,
-          },
-        },
-        log: {},
-      };
-
-      try {
-        await set(ref(db, `rooms/${code}`), initialRoom);
-        enterRoom(code);
-        showToast(`Room ${code} created!`, 'success');
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to create room');
-      }
-    }
-
-    async function joinRoom() {
-      const name = document.getElementById('display-name-input').value.trim();
-      const code = document.getElementById('join-code-input').value.trim().toUpperCase();
-      const role = document.getElementById('join-role-select').value;
-
-      if (!name) {
-        showToast('Please enter your display name first', 'error');
-        document.getElementById('display-name-input').focus();
-        return;
-      }
-      if (code.length !== 5) {
-        showToast('Enter a valid 5-character room code', 'error');
-        return;
-      }
-      localStorage.setItem('scibowl_name', name);
-
-      try {
-        const snap = await get(ref(db, `rooms/${code}`));
-        if (!snap.exists()) {
-          showToast(`Room "${code}" not found`, 'error');
-          return;
-        }
-        const data = snap.val();
-        const existing = data.players?.[myUid];
-
-        // Pick team with fewest players if joining as player
-        let assignedTeamId = null;
-        if (role === 'player' && data.teams) {
-          const teamsArr = Object.values(data.teams).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-          if (teamsArr.length > 0) {
-            const counts = {};
-            teamsArr.forEach(t => counts[t.id] = 0);
-            Object.values(data.players || {}).forEach(p => {
-              if (p.role === 'player' && p.teamId && counts[p.teamId] !== undefined) counts[p.teamId]++;
-            });
-            assignedTeamId = teamsArr.reduce((best, t) => counts[t.id] < counts[best.id] ? t : best, teamsArr[0]).id;
-          }
-        }
-
-        const playerObj = existing
-          ? {
-              ...existing,
-              name,
-              role,
-              teamId: role === 'player' ? (existing.teamId && data.teams?.[existing.teamId] ? existing.teamId : assignedTeamId) : null,
-              online: true,
-            }
-          : {
-              uid: myUid,
-              name,
-              role,
-              teamId: assignedTeamId,
-              tu: 0,
-              negs: 0,
-              pts: 0,
-              online: true,
-            };
-
-        await set(ref(db, `rooms/${code}/players/${myUid}`), playerObj);
-        enterRoom(code);
-        showToast(`Joined room ${code}`, 'success');
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to join room');
-      }
-    }
-
-    function enterRoom(code) {
-      currentRoomCode = code;
-      // Update URL query string cleanly without reloading
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('room', code);
-        window.history.replaceState({}, '', url);
-      } catch (_) {}
-
-      document.getElementById('landing-view').classList.add('hidden');
-      document.getElementById('room-view').classList.remove('hidden');
-      document.getElementById('room-view').classList.add('flex');
-      document.getElementById('header-room-code').textContent = code;
-
-      // Setup presence onDisconnect
-      const onlineRef = ref(db, `rooms/${code}/players/${myUid}/online`);
-      onDisconnect(onlineRef).set(false);
-      set(onlineRef, true).catch(() => {});
-
-      if (roomUnsub) roomUnsub();
-      roomUnsub = onValue(
-        ref(db, `rooms/${code}`),
-        (snap) => {
-          if (!snap.exists()) {
-            showToast('Room was closed', 'error');
-            leaveRoom();
-            return;
-          }
-          const prevBuzzId = roomData?.buzz?.buzzId || null;
-          roomData = snap.val();
-
-          // If moderator removed this user from room
-          if (!roomData.players || !roomData.players[myUid]) {
-            showToast('You were removed from the room', 'info');
-            leaveRoom();
-            return;
-          }
-
-          if (roomData.buzz && roomData.buzz.buzzId !== prevBuzzId && roomData.buzz.buzzId !== lastPlayedBuzzId) {
-            lastPlayedBuzzId = roomData.buzz.buzzId;
-            playBuzzSound();
-          }
-          renderRoom();
-        },
-        (err) => handleFirebaseError(err, 'Realtime sync error')
-      );
-
-      if (timerInterval) clearInterval(timerInterval);
-      timerInterval = setInterval(tickTimers, 50);
-    }
-
-    function leaveRoom() {
-      if (currentRoomCode) {
-        set(ref(db, `rooms/${currentRoomCode}/players/${myUid}/online`), false).catch(() => {});
-      }
-      if (roomUnsub) {
-        roomUnsub();
-        roomUnsub = null;
-      }
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-      currentRoomCode = null;
-      roomData = null;
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.delete('room');
-        window.history.replaceState({}, '', url);
-      } catch (_) {}
-      document.getElementById('room-view').classList.add('hidden');
-      document.getElementById('room-view').classList.remove('flex');
-      document.getElementById('landing-view').classList.remove('hidden');
-    }
-
-    // -----------------------------------------------------------------------
-    // 7. ATOMIC BUZZ TRANSACTION
-    // -----------------------------------------------------------------------
-    async function triggerBuzz() {
-      if (!currentRoomCode || !roomData) return;
-      const me = getMyPlayer();
-      if (!me || me.role !== 'player' || !me.teamId) return;
-      if (roomData.phase !== 'TOSSUP_LIVE' || roomData.buzz) return;
-      if (roomData.lockedOutTeams && roomData.lockedOutTeams[me.teamId]) return;
-
-      getAudioCtx();
-
-      const buzzRef = ref(db, `rooms/${currentRoomCode}/buzz`);
-      try {
-        const res = await runTransaction(buzzRef, (currentBuzz) => {
-          if (currentBuzz !== null) {
-            // Someone already buzzed; abort transaction
-            return;
-          }
-          const now = serverNow();
-          return {
-            uid: me.uid,
-            name: me.name,
-            teamId: me.teamId,
-            timestamp: now,
-            buzzId: `${now}_${me.uid}`,
-          };
-        });
-
-        if (res.committed) {
-          const now = serverNow();
-          await update(ref(db, `rooms/${currentRoomCode}`), {
-            phase: 'BUZZED',
-            qTimer: {
-              running: true,
-              remainingMs: 5000,
-              endAt: now + 5000,
-              durationMs: 5000,
-            },
-          });
-        }
-      } catch (err) {
-        handleFirebaseError(err, 'Buzz failed');
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // 8. MODERATOR STATE MACHINE ACTIONS
-    // -----------------------------------------------------------------------
-    async function appendLog(entry) {
-      const logRef = push(ref(db, `rooms/${currentRoomCode}/log`));
-      await set(logRef, { ...entry, ts: serverNow() });
-    }
-
-    async function modScoreCorrect() {
-      if (!isModerator() || !roomData?.buzz) return;
-      const b = roomData.buzz;
-      const team = roomData.teams?.[b.teamId];
-      const player = roomData.players?.[b.uid];
-      if (!team) return;
-
-      const updates = {};
-      updates[`teams/${b.teamId}/score`] = (team.score || 0) + 4;
-      if (player) {
-        updates[`players/${b.uid}/tu`] = (player.tu || 0) + 1;
-        updates[`players/${b.uid}/pts`] = (player.pts || 0) + 4;
-      }
-      updates['phase'] = 'BONUS';
-      updates['bonusTeamId'] = b.teamId;
-      updates['buzz'] = null;
-      updates['qTimer'] = { running: false, remainingMs: 20000, endAt: null, durationMs: 20000 };
-
-      try {
-        playCorrectSound();
-        await update(ref(db, `rooms/${currentRoomCode}`), updates);
-        await appendLog({
-          qNum: roomData.questionNumber || 1,
-          subject: roomData.subject || 'General',
-          player: b.name,
-          team: team.name,
-          outcome: 'Toss-Up Correct',
-          points: '+4',
-          type: 'correct',
-          undo: { kind: 'correct', uid: b.uid, teamId: b.teamId, delta: 4 },
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to score correct');
-      }
-    }
-
-    async function modScoreIncorrect() {
-      if (!isModerator() || !roomData?.buzz) return;
-      const b = roomData.buzz;
-      const team = roomData.teams?.[b.teamId];
-
-      const updates = {};
-      updates[`lockedOutTeams/${b.teamId}`] = true;
-      updates['phase'] = 'TOSSUP_LIVE';
-      updates['buzz'] = null;
-      updates['qTimer'] = { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 };
-
-      try {
-        await update(ref(db, `rooms/${currentRoomCode}`), updates);
-        await appendLog({
-          qNum: roomData.questionNumber || 1,
-          subject: roomData.subject || 'General',
-          player: b.name,
-          team: team?.name || 'Team',
-          outcome: 'Incorrect (Team Locked)',
-          points: '0',
-          type: 'incorrect',
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to mark incorrect');
-      }
-    }
-
-    async function modScoreNeg() {
-      if (!isModerator() || !roomData?.buzz) return;
-      const b = roomData.buzz;
-      const teamsArr = getTeamsArray();
-      const team = roomData.teams?.[b.teamId];
-      const player = roomData.players?.[b.uid];
-      const usePlusOpp = roomData.negRule === 'plus4_opp' && teamsArr.length === 2;
-
-      const updates = {};
-      updates[`lockedOutTeams/${b.teamId}`] = true;
-      updates['phase'] = 'TOSSUP_LIVE';
-      updates['buzz'] = null;
-      updates['qTimer'] = { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 };
-
-      let undoObj = null;
-      let outcomeStr = 'Interrupt / Neg';
-      let ptsStr = '-4';
-
-      if (usePlusOpp) {
-        const opp = teamsArr.find(t => t.id !== b.teamId);
-        updates[`teams/${opp.id}/score`] = (opp.score || 0) + 4;
-        undoObj = { kind: 'neg_opp', uid: b.uid, oppTeamId: opp.id, delta: 4 };
-        outcomeStr = `Interrupt (+4 to ${opp.name})`;
-        ptsStr = '+4 Opp';
-      } else if (team) {
-        updates[`teams/${b.teamId}/score`] = (team.score || 0) - 4;
-        undoObj = { kind: 'neg_self', uid: b.uid, teamId: b.teamId, delta: -4 };
-      }
-
-      if (player) {
-        updates[`players/${b.uid}/negs`] = (player.negs || 0) + 1;
-        updates[`players/${b.uid}/pts`] = (player.pts || 0) - 4;
-      }
-
-      try {
-        playNegSound();
-        await update(ref(db, `rooms/${currentRoomCode}`), updates);
-        await appendLog({
-          qNum: roomData.questionNumber || 1,
-          subject: roomData.subject || 'General',
-          player: b.name,
-          team: team?.name || 'Team',
-          outcome: outcomeStr,
-          points: ptsStr,
-          type: 'neg',
-          undo: undoObj,
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to score interrupt');
-      }
-    }
-
-    async function modClearBuzz() {
-      if (!isModerator() || !roomData?.buzz) return;
-      try {
-        await update(ref(db, `rooms/${currentRoomCode}`), {
-          phase: 'TOSSUP_LIVE',
-          buzz: null,
-          qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to clear buzz');
-      }
-    }
-
-    async function modScoreBonus(isCorrect) {
-      if (!isModerator() || roomData?.phase !== 'BONUS') return;
-      const bTeamId = roomData.bonusTeamId;
-      const team = roomData.teams?.[bTeamId];
-
-      const updates = {};
-      if (isCorrect && team) {
-        updates[`teams/${bTeamId}/score`] = (team.score || 0) + 10;
-      }
-      updates['phase'] = 'TOSSUP_LIVE';
-      updates['bonusTeamId'] = null;
-      updates['buzz'] = null;
-      updates['lockedOutTeams'] = null;
-      updates['questionNumber'] = (roomData.questionNumber || 1) + 1;
-      updates['qTimer'] = { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 };
-
-      try {
-        if (isCorrect) playCorrectSound();
-        await update(ref(db, `rooms/${currentRoomCode}`), updates);
-        await appendLog({
-          qNum: roomData.questionNumber || 1,
-          subject: roomData.subject || 'General',
-          player: 'Team Bonus',
-          team: team?.name || 'Team',
-          outcome: isCorrect ? 'Bonus Correct' : 'Bonus Missed',
-          points: isCorrect ? '+10' : '0',
-          type: isCorrect ? 'bonus_hit' : 'bonus_miss',
-          undo: isCorrect ? { kind: 'bonus', teamId: bTeamId, delta: 10 } : null,
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to score bonus');
-      }
-    }
-
-    async function modUnlockOrNext() {
-      if (!isModerator() || !roomData) return;
-      if (roomData.phase === 'BUZZED') {
-        await modClearBuzz();
-        return;
-      }
-      if (roomData.phase === 'BONUS') {
-        await modScoreBonus(false);
-        return;
-      }
-      const hadLockouts = roomData.lockedOutTeams && Object.keys(roomData.lockedOutTeams).length > 0;
-      try {
-        await update(ref(db, `rooms/${currentRoomCode}`), {
-          phase: 'TOSSUP_LIVE',
-          buzz: null,
-          bonusTeamId: null,
-          lockedOutTeams: null,
-          questionNumber: hadLockouts ? (roomData.questionNumber || 1) + 1 : (roomData.questionNumber || 1),
-          qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to unlock');
-      }
-    }
-
-    async function modLockAll() {
-      if (!isModerator() || !roomData) return;
-      try {
-        await update(ref(db, `rooms/${currentRoomCode}`), {
-          phase: 'LOCKED',
-          buzz: null,
-          qTimer: { running: false, remainingMs: 5000, endAt: null, durationMs: 5000 },
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to lock');
-      }
-    }
-
-    async function modUndoLastScore() {
-      if (!isModerator() || !roomData) return;
-      const logs = getLogArray();
-      const target = logs.find(e => e.undo);
-      if (!target) {
-        showToast('No recent score to undo', 'info');
-        return;
-      }
-      const u = target.undo;
-      const updates = {};
-
-      if (u.kind === 'correct') {
-        const t = roomData.teams?.[u.teamId];
-        const p = roomData.players?.[u.uid];
-        if (t) updates[`teams/${u.teamId}/score`] = (t.score || 0) - u.delta;
-        if (p) {
-          updates[`players/${u.uid}/tu`] = Math.max(0, (p.tu || 0) - 1);
-          updates[`players/${u.uid}/pts`] = (p.pts || 0) - u.delta;
-        }
-      } else if (u.kind === 'neg_self') {
-        const t = roomData.teams?.[u.teamId];
-        const p = roomData.players?.[u.uid];
-        if (t) updates[`teams/${u.teamId}/score`] = (t.score || 0) + 4;
-        if (p) {
-          updates[`players/${u.uid}/negs`] = Math.max(0, (p.negs || 0) - 1);
-          updates[`players/${u.uid}/pts`] = (p.pts || 0) + 4;
-        }
-      } else if (u.kind === 'neg_opp') {
-        const opp = roomData.teams?.[u.oppTeamId];
-        const p = roomData.players?.[u.uid];
-        if (opp) updates[`teams/${u.oppTeamId}/score`] = (opp.score || 0) - 4;
-        if (p) {
-          updates[`players/${u.uid}/negs`] = Math.max(0, (p.negs || 0) - 1);
-          updates[`players/${u.uid}/pts`] = (p.pts || 0) + 4;
-        }
-      } else if (u.kind === 'bonus') {
-        const t = roomData.teams?.[u.teamId];
-        if (t) updates[`teams/${u.teamId}/score`] = (t.score || 0) - u.delta;
-      }
-
-      updates[`log/${target._key}`] = null;
-
-      try {
-        await update(ref(db, `rooms/${currentRoomCode}`), updates);
-        showToast(`Undid: ${target.outcome} (${target.player})`, 'info');
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to undo');
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // 9. SYNCHRONIZED TIMERS (Half Clock + 5s / 20s Question Timer)
-    // -----------------------------------------------------------------------
-    function getRemainingMs(tObj) {
-      if (!tObj) return 0;
-      if (tObj.running && tObj.endAt) {
-        return Math.max(0, tObj.endAt - serverNow());
-      }
-      return Math.max(0, tObj.remainingMs || 0);
-    }
-
-    function tickTimers() {
-      if (!roomData) return;
-
-      // Half Clock
-      const halfMs = getRemainingMs(roomData.halfClock);
-      const totalSec = Math.ceil(halfMs / 1000);
-      const mins = Math.floor(totalSec / 60);
-      const secs = totalSec % 60;
-      document.getElementById('half-clock-display').textContent =
-        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-
-      // Question Timer
-      const qMs = getRemainingMs(roomData.qTimer);
-      const qEl = document.getElementById('q-timer-display');
-      qEl.textContent = (qMs / 1000).toFixed(1).padStart(4, '0');
-
-      if (qMs === 0 && roomData.qTimer?.running) {
-        qEl.classList.add('text-rose-500');
-        if (!lastQTimerZeroPlayed) {
-          lastQTimerZeroPlayed = true;
-          playTimeUpSound();
-        }
-      } else {
-        qEl.classList.remove('text-rose-500');
-        if (qMs > 200) lastQTimerZeroPlayed = false;
-      }
-    }
-
-    async function startQTimer(seconds) {
-      if (!isModerator()) return;
-      const now = serverNow();
-      try {
-        await set(ref(db, `rooms/${currentRoomCode}/qTimer`), {
-          running: true,
-          remainingMs: seconds * 1000,
-          endAt: now + seconds * 1000,
-          durationMs: seconds * 1000,
-        });
-      } catch (err) {
-        handleFirebaseError(err);
-      }
-    }
-
-    async function pauseQTimer() {
-      if (!isModerator() || !roomData) return;
-      const rem = getRemainingMs(roomData.qTimer);
-      await set(ref(db, `rooms/${currentRoomCode}/qTimer`), {
-        running: false,
-        remainingMs: rem,
-        endAt: null,
-        durationMs: roomData.qTimer?.durationMs || 5000,
-      }).catch(handleFirebaseError);
-    }
-
-    async function resetQTimer() {
-      if (!isModerator() || !roomData) return;
-      const def = roomData.phase === 'BONUS' ? 20000 : 5000;
-      await set(ref(db, `rooms/${currentRoomCode}/qTimer`), {
-        running: false,
-        remainingMs: def,
-        endAt: null,
-        durationMs: def,
-      }).catch(handleFirebaseError);
-    }
-
-    async function toggleHalfClock() {
-      if (!isModerator() || !roomData) return;
-      const hc = roomData.halfClock || { running: false, remainingMs: 8 * 60 * 1000 };
-      if (hc.running) {
-        const rem = getRemainingMs(hc);
-        await set(ref(db, `rooms/${currentRoomCode}/halfClock`), {
-          running: false,
-          remainingMs: rem,
-          endAt: null,
-        }).catch(handleFirebaseError);
-      } else {
-        const rem = hc.remainingMs > 0 ? hc.remainingMs : 8 * 60 * 1000;
-        await set(ref(db, `rooms/${currentRoomCode}/halfClock`), {
-          running: true,
-          remainingMs: rem,
-          endAt: serverNow() + rem,
-        }).catch(handleFirebaseError);
-      }
-    }
-
-    async function resetHalfClock() {
-      if (!isModerator()) return;
-      await set(ref(db, `rooms/${currentRoomCode}/halfClock`), {
-        running: false,
-        remainingMs: 8 * 60 * 1000,
-        endAt: null,
-      }).catch(handleFirebaseError);
-    }
-
-    async function toggleHalfNumber() {
-      if (!isModerator() || !roomData) return;
-      await set(ref(db, `rooms/${currentRoomCode}/half`), roomData.half === 1 ? 2 : 1).catch(handleFirebaseError);
-    }
-
-    // -----------------------------------------------------------------------
-    // 10. TEAM, ROSTER, SETTINGS & SHORTCUTS MODALS
-    // -----------------------------------------------------------------------
-    async function addTeam() {
-      if (!isModerator() || !roomData) return;
-      const teamsArr = getTeamsArray();
-      const idx = teamsArr.length;
-      const letter = String.fromCharCode(65 + (idx % 26));
-      const tid = `team_${Date.now()}`;
-      try {
-        await set(ref(db, `rooms/${currentRoomCode}/teams/${tid}`), {
-          id: tid,
-          name: `Team ${letter}`,
-          score: 0,
-          colorIdx: idx % TEAM_COLORS.length,
-          order: idx,
-        });
-      } catch (err) {
-        handleFirebaseError(err, 'Failed to add team');
-      }
-    }
-
-    function openTeamEditModal(teamId) {
-      if (!isModerator() || !roomData?.teams?.[teamId]) return;
-      const team = roomData.teams[teamId];
-      const teamsArr = getTeamsArray();
-      const hasPlayers = getPlayersArray().some(p => p.teamId === teamId);
-
-      openModal(`
-        <div class="p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-base">Edit Team</h3>
-            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
-          </div>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Team Name</label>
-              <input id="m-team-name" type="text" maxlength="24" value="${escapeHtml(team.name)}"
-                class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Score</label>
-              <input id="m-team-score" type="number" value="${team.score || 0}"
-                class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm font-mono" />
-            </div>
-          </div>
-          <div class="mt-6 flex items-center justify-between">
-            ${!hasPlayers && teamsArr.length > 2
-              ? `<button id="m-team-del" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">Remove Team</button>`
-              : `<span></span>`}
-            <div class="flex gap-2">
-              <button id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800">Cancel</button>
-              <button id="m-save" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Save</button>
-            </div>
-          </div>
-        </div>
-      `);
-
-      document.getElementById('m-close').onclick = closeModal;
-      document.getElementById('m-cancel').onclick = closeModal;
-      document.getElementById('m-save').onclick = async () => {
-        const newName = document.getElementById('m-team-name').value.trim() || team.name;
-        const newScore = parseInt(document.getElementById('m-team-score').value, 10) || 0;
-        await update(ref(db, `rooms/${currentRoomCode}/teams/${teamId}`), {
-          name: newName,
-          score: newScore,
-        }).catch(handleFirebaseError);
-        closeModal();
-      };
-      const delBtn = document.getElementById('m-team-del');
-      if (delBtn) {
-        delBtn.onclick = async () => {
-          await remove(ref(db, `rooms/${currentRoomCode}/teams/${teamId}`)).catch(handleFirebaseError);
-          closeModal();
-        };
-      }
-    }
-
-    function openPlayerManageModal(uid) {
-      if (!isModerator() || !roomData?.players?.[uid]) return;
-      const p = roomData.players[uid];
-      const teamsArr = getTeamsArray();
-
-      openModal(`
-        <div class="p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-base">Manage: ${escapeHtml(p.name)}</h3>
-            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
-          </div>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Role</label>
-              <select id="m-p-role" class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm">
-                <option value="player" ${p.role === 'player' ? 'selected' : ''}>Player</option>
-                <option value="moderator" ${p.role === 'moderator' ? 'selected' : ''}>Moderator</option>
-                <option value="spectator" ${p.role === 'spectator' ? 'selected' : ''}>Spectator</option>
-              </select>
-            </div>
-            <div id="m-p-team-wrap" class="${p.role === 'player' ? '' : 'hidden'}">
-              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1">Team</label>
-              <select id="m-p-team" class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm">
-                ${teamsArr.map(t => `<option value="${t.id}" ${p.teamId === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-          <div class="mt-6 flex items-center justify-between">
-            ${uid !== myUid
-              ? `<button id="m-p-remove" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">Remove from Room</button>`
-              : `<span></span>`}
-            <div class="flex gap-2">
-              <button id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800">Cancel</button>
-              <button id="m-save" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Update</button>
-            </div>
-          </div>
-        </div>
-      `);
-
-      const roleSel = document.getElementById('m-p-role');
-      roleSel.onchange = () => {
-        document.getElementById('m-p-team-wrap').classList.toggle('hidden', roleSel.value !== 'player');
-      };
-      document.getElementById('m-close').onclick = closeModal;
-      document.getElementById('m-cancel').onclick = closeModal;
-      document.getElementById('m-save').onclick = async () => {
-        const newRole = roleSel.value;
-        const newTeam = newRole === 'player' ? document.getElementById('m-p-team').value : null;
-        await update(ref(db, `rooms/${currentRoomCode}/players/${uid}`), {
-          role: newRole,
-          teamId: newTeam,
-        }).catch(handleFirebaseError);
-        closeModal();
-      };
-      const remBtn = document.getElementById('m-p-remove');
-      if (remBtn) {
-        remBtn.onclick = async () => {
-          await remove(ref(db, `rooms/${currentRoomCode}/players/${uid}`)).catch(handleFirebaseError);
-          closeModal();
-        };
-      }
-    }
-
-    function openSettingsModal() {
-      if (!roomData) return;
-      const mod = isModerator();
-      const nonPlayers = getPlayersArray().filter(p => p.role !== 'player');
-
-      openModal(`
-        <div class="p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-base">Room Settings</h3>
-            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
-          </div>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Interrupt / Neg Rule</label>
-              <select id="m-neg-rule" ${mod ? '' : 'disabled'} class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm disabled:opacity-60">
-                <option value="minus4" ${roomData.negRule === 'minus4' ? 'selected' : ''}>-4 to Buzzing Team (Default for 3+ Teams)</option>
-                <option value="plus4_opp" ${roomData.negRule === 'plus4_opp' ? 'selected' : ''}>+4 to Opponent (Classic 2-Team)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Moderators &amp; Spectators (${nonPlayers.length})</label>
-              <div class="flex flex-wrap gap-1.5">
-                ${nonPlayers.map(p => `
-                  <button data-uid="${p.uid}" class="m-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-100 dark:bg-zinc-800 ${mod ? 'hover:bg-indigo-500/20 cursor-pointer' : 'cursor-default'}">
-                    ${escapeHtml(p.name)} <span class="opacity-60">(${p.role === 'moderator' ? 'Mod' : 'Spec'})</span>
-                  </button>
-                `).join('') || '<span class="text-xs text-zinc-400">None</span>'}
-              </div>
-            </div>
-          </div>
-          <div class="mt-6 flex justify-end">
-            <button id="m-done" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Done</button>
-          </div>
-        </div>
-      `);
-
-      document.getElementById('m-close').onclick = closeModal;
-      document.getElementById('m-done').onclick = closeModal;
-      if (mod) {
-        document.getElementById('m-neg-rule').onchange = async (e) => {
-          await set(ref(db, `rooms/${currentRoomCode}/negRule`), e.target.value).catch(handleFirebaseError);
-          showToast('Neg rule updated', 'success');
-        };
-        document.querySelectorAll('.m-chip').forEach(btn => {
-          btn.onclick = () => openPlayerManageModal(btn.dataset.uid);
-        });
-      }
-    }
-
-    function openShortcutsModal() {
-      const rows = [
-        ['Space', 'Unlock / Clear Buzz / Next Toss-Up'],
-        ['C', 'Correct (+4 Toss-Up → Bonus)'],
-        ['W', 'Incorrect (0, Lock Team)'],
-        ['I', 'Interrupt / Neg (Lock Team)'],
-        ['B', 'Bonus Correct (+10)'],
-        ['T', 'Start 5s Toss-Up Timer'],
-        ['G', 'Start 20s Bonus Timer'],
-        ['H', 'Start / Pause 8:00 Half Clock'],
-      ];
-      openModal(`
-        <div class="p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-base">Moderator Keyboard Shortcuts</h3>
-            <button id="m-close" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xl leading-none">&times;</button>
-          </div>
-          <div class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
-            ${rows.map(([k, desc]) => `
-              <div class="py-2 flex items-center justify-between gap-3">
-                <span class="text-zinc-600 dark:text-zinc-300">${desc}</span>
-                <kbd class="px-2 py-0.5 rounded-md font-mono font-bold bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">${k}</kbd>
-              </div>
-            `).join('')}
-          </div>
-          <div class="mt-5 flex justify-end">
-            <button id="m-done" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Close</button>
-          </div>
-        </div>
-      `);
-      document.getElementById('m-close').onclick = closeModal;
-      document.getElementById('m-done').onclick = closeModal;
-    }
-
-    // -----------------------------------------------------------------------
-    // 11. CSV EXPORT (Match Log + Player Stats)
-    // -----------------------------------------------------------------------
     function exportCSV() {
       if (!roomData) return;
-      const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csvEscape = (v) => `"${String(v ?? '').replace(/^\s*[=+@-]/, m=>"'"+m).replace(/"/g, '""')}"`;
       const lines = [];
 
       // Section 1: Player Leaderboard
@@ -1603,7 +962,7 @@
       const logs = getLogArray().reverse();
       logs.forEach(e => {
         lines.push([
-          `Q${e.qNum || 1}`,
+          `Q${Number(e.qNum) || 1}`,
           csvEscape(e.subject || ''),
           csvEscape(e.player || ''),
           csvEscape(e.team || ''),
@@ -1645,10 +1004,6 @@
       addTeamBtn.classList.toggle('hidden', !mod);
       addTeamBtn.classList.toggle('inline-flex', mod);
 
-      const modTimers = document.getElementById('mod-timer-controls');
-      modTimers.classList.toggle('hidden', !mod);
-      modTimers.classList.toggle('flex', mod);
-
       // Teams Grid
       const teamsGrid = document.getElementById('teams-grid');
       teamsGrid.innerHTML = teamsArr.map((t, idx) => {
@@ -1664,18 +1019,18 @@
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span class="w-2.5 h-2.5 rounded-full ${col.bg} shrink-0"></span>
-                  <button data-edit-team="${t.id}" class="team-edit-btn font-bold text-sm truncate ${mod ? 'hover:underline cursor-pointer' : 'cursor-default'}">${escapeHtml(t.name)}</button>
+                  <button data-edit-team="${escapeHtml(t.id)}" class="team-edit-btn font-bold text-sm truncate ${mod ? 'hover:underline cursor-pointer' : 'cursor-default'}">${escapeHtml(t.name)}</button>
                 </div>
                 ${isLocked ? `<span class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider text-rose-500">Locked Out</span>` : ''}
                 ${isBonus ? `<span class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider text-amber-500">On Bonus</span>` : ''}
               </div>
-              <button data-edit-team="${t.id}" class="team-edit-btn font-mono font-extrabold text-2xl sm:text-3xl tabular-nums leading-none ${col.text} ${mod ? 'cursor-pointer' : 'cursor-default'}">
-                ${t.score || 0}
+              <button data-edit-team="${escapeHtml(t.id)}" class="team-edit-btn font-mono font-extrabold text-2xl sm:text-3xl tabular-nums leading-none ${col.text} ${mod ? 'cursor-pointer' : 'cursor-default'}">
+                ${Number(t.score) || 0}
               </button>
             </div>
             <div class="mt-2.5 flex flex-wrap gap-1">
               ${tPlayers.map(p => `
-                <button data-manage-uid="${p.uid}" class="player-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 ${p.uid === myUid ? 'ring-1 ring-indigo-500 font-semibold' : ''} ${mod ? 'hover:bg-indigo-500/20 cursor-pointer' : 'cursor-default'}">
+                <button data-manage-uid="${escapeHtml(p.uid)}" class="player-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 ${p.uid === myUid ? 'ring-1 ring-indigo-500 font-semibold' : ''} ${mod ? 'hover:bg-indigo-500/20 cursor-pointer' : 'cursor-default'}">
                   <span class="w-1.5 h-1.5 rounded-full ${p.online === false ? 'bg-zinc-400' : 'bg-emerald-500'}"></span>
                   ${escapeHtml(p.name)}
                 </button>
@@ -1713,7 +1068,7 @@
         }).join('');
       if (mod) {
         subjBar.querySelectorAll('.subj-pill').forEach(b => {
-          b.onclick = () => set(ref(db, `rooms/${currentRoomCode}/subject`), b.dataset.subj).catch(handleFirebaseError);
+          b.onclick=()=>{if(roomData.phase==='READY')edit(g=>{g.subject=b.dataset.subj})}
         });
       }
 
@@ -1780,14 +1135,6 @@
         }
       }
 
-      // Moderator Controls
-      if (mod) {
-        document.getElementById('mod-buzzed-actions').classList.toggle('hidden', effectivePhase !== 'BUZZED');
-        document.getElementById('mod-bonus-actions').classList.toggle('hidden', effectivePhase !== 'BONUS');
-        const negLbl = document.getElementById('btn-neg-label');
-        negLbl.textContent = (roomData.negRule === 'plus4_opp' && teamsArr.length === 2) ? 'Interrupt (+4 Opp)' : 'Interrupt (-4)';
-      }
-
       // Match Log
       const logList = document.getElementById('log-list');
       const logs = getLogArray();
@@ -1805,7 +1152,7 @@
           return `
             <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800/80 border-l-4 ${borderCls}">
               <div class="flex items-center justify-between gap-2 mb-0.5">
-                <span class="text-[10px] font-mono font-bold text-zinc-400">Q${e.qNum || 1} • ${escapeHtml(e.subject || 'General')}</span>
+                <span class="text-[10px] font-mono font-bold text-zinc-400">Q${Number(e.qNum) || 1} • ${escapeHtml(e.subject || 'General')}</span>
                 <span class="text-[11px] font-mono font-bold tabular-nums">${escapeHtml(e.points || '')}</span>
               </div>
               <div class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">${escapeHtml(e.player || '')} <span class="font-normal text-zinc-500">(${escapeHtml(e.team || '')})</span></div>
@@ -1833,9 +1180,9 @@
                 <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(p.name)}</div>
                 <div class="text-[10px] font-medium ${col.text}">${escapeHtml(team?.name || 'Unassigned')}</div>
               </td>
-              <td class="py-2.5 px-2 text-center font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">${p.tu || 0}</td>
-              <td class="py-2.5 px-2 text-center font-mono tabular-nums text-rose-500 font-semibold">${p.negs || 0}</td>
-              <td class="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100">${p.pts || 0}</td>
+              <td class="py-2.5 px-2 text-center font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">${Number(p.tu) || 0}</td>
+              <td class="py-2.5 px-2 text-center font-mono tabular-nums text-rose-500 font-semibold">${Number(p.negs) || 0}</td>
+              <td class="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100">${Number(p.pts) || 0}</td>
             </tr>
           `;
         }).join('');
@@ -1865,8 +1212,7 @@
 
     document.getElementById('landing-theme-btn').onclick = toggleTheme;
     document.getElementById('room-theme-btn').onclick = toggleTheme;
-    document.getElementById('create-room-btn').onclick = createRoom;
-    document.getElementById('join-room-btn').onclick = joinRoom;
+$('create-room-btn').onclick=()=>start(true);$('join-room-btn').onclick=()=>start(false)
     document.getElementById('leave-room-btn').onclick = leaveRoom;
     document.getElementById('settings-btn').onclick = openSettingsModal;
     document.getElementById('shortcuts-btn').onclick = openShortcutsModal;
@@ -1895,26 +1241,8 @@
       showToast(isMuted ? 'Sound muted' : 'Sound enabled', 'info');
     };
 
-    // Moderator buttons
-    document.getElementById('btn-correct').onclick = modScoreCorrect;
-    document.getElementById('btn-incorrect').onclick = modScoreIncorrect;
-    document.getElementById('btn-neg').onclick = modScoreNeg;
-    document.getElementById('btn-clear-buzz').onclick = modClearBuzz;
-    document.getElementById('btn-bonus-correct').onclick = () => modScoreBonus(true);
-    document.getElementById('btn-bonus-missed').onclick = () => modScoreBonus(false);
-    document.getElementById('btn-unlock-next').onclick = modUnlockOrNext;
-    document.getElementById('btn-lock-all').onclick = modLockAll;
-    document.getElementById('btn-undo').onclick = modUndoLastScore;
-
-    // Timers
-    document.getElementById('timer-5s-btn').onclick = () => startQTimer(5);
-    document.getElementById('timer-20s-btn').onclick = () => startQTimer(20);
-    document.getElementById('timer-pause-btn').onclick = pauseQTimer;
-    document.getElementById('timer-reset-btn').onclick = resetQTimer;
     document.getElementById('half-start-pause-btn').onclick = toggleHalfClock;
     document.getElementById('half-reset-btn').onclick = resetHalfClock;
-    document.getElementById('half-toggle-btn').onclick = toggleHalfNumber;
-
     // Sidebar Tabs
     document.querySelectorAll('.side-tab-btn').forEach(btn => {
       btn.onclick = () => {
@@ -1954,35 +1282,17 @@
       };
     });
 
-    // Keyboard Shortcuts
-    window.addEventListener('keydown', (e) => {
-      if (!currentRoomCode || !roomData) return;
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      const me = getMyPlayer();
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (me?.role === 'player') triggerBuzz();
-        else if (isModerator()) modUnlockOrNext();
-        return;
-      }
-
-      if (isModerator()) {
-        const k = e.key.toLowerCase();
-        if (k === 'c' && roomData.buzz) modScoreCorrect();
-        else if (k === 'w' && roomData.buzz) modScoreIncorrect();
-        else if (k === 'i' && roomData.buzz) modScoreNeg();
-        else if (k === 'b' && roomData.phase === 'BONUS') modScoreBonus(true);
-        else if (k === 't') startQTimer(5);
-        else if (k === 'g') startQTimer(20);
-        else if (k === 'h') toggleHalfClock();
-      }
-    });
-
-    // -----------------------------------------------------------------------
-    // 14. BOOTSTRAP ON LOAD
-    // -----------------------------------------------------------------------
+window.addEventListener('keydown',e=>{
+ if(!roomData||e.repeat||e.ctrlKey||e.altKey||e.metaKey||!$('modal-backdrop').classList.contains('hidden')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
+ if(e.code==='Space'){e.preventDefault();isModerator()?primary():triggerBuzz();return}
+ if(!isModerator())return
+ const k=e.key.toLowerCase()
+ if(k==='h')toggleHalfClock()
+ else if(k==='r'&&roomData.buzz&&!roomData.recognized)act('recognize')
+ else if(roomData.buzz&&roomData.recognized&&['w','c'].includes(k))act(k==='c'?'correct':'wrong')
+ else if(k==='b'&&roomData.phase==='BONUS')act('hit')
+})
     window.onload = () => {
       applySavedTheme();
 
@@ -1995,10 +1305,8 @@
         const params = new URLSearchParams(window.location.search);
         const qRoom = params.get('room');
         if (qRoom) {
-          document.getElementById('join-code-input').value = qRoom.toUpperCase().slice(0, 5);
+          document.getElementById('join-code-input').value = qRoom.toUpperCase().slice(0, 10);
         }
       } catch (_) {}
-    };
-  </script>
-</body>
-</html>
+};
+</script></body></html>
