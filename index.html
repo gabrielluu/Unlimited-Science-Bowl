@@ -149,7 +149,7 @@
               </div>
             </div>
 
-            <div id="new-limits"></div><button id="create-room-btn"
+            <label class="block text-sm font-semibold mt-4">Match mode<select id="new-mode" class="block w-full my-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-2"><option value="practice">Practice · customizable</option><option value="simulation">Official simulation · virtual</option></select></label><p id="sim-info" hidden class="text-xs">2 teams · up to 4 active per team · 18 toss-ups · 8-minute halves</p><div id="new-limits"></div><button id="create-room-btn"
               class="mt-6 w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
               <span>Create Match Room</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
@@ -218,7 +218,7 @@
             <span>Copy Invite Link</span>
           </button>
 
-          <span id="room-conn-pill" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+          <span id="latency" class="shrink-0 text-xs font-mono" title="Your Firebase write round trip, including server processing">Measuring…</span><span id="room-conn-pill" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
             <span class="conn-dot w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             <span class="conn-text">Live</span>
           </span>
@@ -495,7 +495,7 @@ import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.1
       document.querySelectorAll('.conn-text').forEach(txt => {
         txt.textContent = isConnected ? 'Connected' : 'Reconnecting...';
       });
-if(currentRoomCode&&roomData){if(isConnected)connect();else session=null;draw()}
+if(currentRoomCode&&roomData){probeSeq++;ping=-1;showPing();if(isConnected){connect();probe()}else session=null;draw()}
     });
 
     onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
@@ -669,8 +669,21 @@ if(currentRoomCode&&roomData){if(isConnected)connect();else session=null;draw()}
 // Match engine. Every host action runs against the current database snapshot.
 const fresh=()=>crypto.randomUUID()
 const clock=(c,n)=>c.unlimited?Infinity:c.running?Math.max(0,c.endAt-n):c.remainingMs
+function simulation(g){return g.mode==='simulation'}
+function canAssign(g,team,uid){
+ return !team||!simulation(g)||Object.values(g.players).filter(p=>p.uid!==uid&&p.role==='player'&&p.teamId===team).length<4
+}
+function setMode(g,mode){
+ if(g.phase!=='READY'||g.questionNumber!==1||g.tie||g.started)return false
+ if(mode==='simulation'){
+ if(Object.keys(g.teams).length!==2||Object.values(g.players).some(p=>p.role==='player'&&!['C','1','2','3'].includes(p.slot)))return false
+ configure(g,18,8);g.halfClock={running:false,remainingMs:480000};g.negRule='all'
+ }
+ g.mode=mode;return true
+}
 function limit(g){return g.tie?5:(g.questions||Infinity)}
 function configure(g,q,m){
+ if(simulation(g)&&(q!==18||m!==8))return false
  if(!Number.isInteger(q)||q<0||q>9999||q&&q<g.questionNumber||!Number.isInteger(m)||m<0||m>1440||g.tie)return false
  if(m!==g.minutes)g.halfClock=m?{running:false,remainingMs:m*60000}:{running:false,unlimited:true}
  g.minutes=m;g.questions=q;return true
@@ -684,9 +697,9 @@ function unpack(raw){
 function pack(g){
  if(!g)return
  const {buzz,...out}=g
- const shared={players:g.players,teams:g.teams,questionNumber:g.questionNumber,questions:g.questions,half:g.half,halfClock:g.halfClock,phase:g.phase,epoch:g.epoch,recognized:!!g.recognized,tie:!!g.tie,timeUp:!!g.timeUp}
+ const shared={mode:g.mode,players:g.players,teams:g.teams,questionNumber:g.questionNumber,questions:g.questions,half:g.half,halfClock:g.halfClock,phase:g.phase,epoch:g.epoch,recognized:!!g.recognized,tie:!!g.tie,timeUp:!!g.timeUp}
  for(const key of ['bonusTeamId','lockedOutTeams','buzz'])if(g[key])shared[key]=g[key]
- shared.log=Object.fromEntries(Object.entries(g.log||{}).map(([k,{subject,...e}])=>[k,e]))
+ shared.log=Object.fromEntries(Object.entries(g.log||{}).map(([k,{subject,detail,...e}])=>[k,e]))
  return {...out,shared}
 }
 function letter(i){return (i>=26?letter(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26)}
@@ -697,20 +710,23 @@ function callSign(g,p){
 function label(g,p){return [callSign(g,p),p?.name].filter(Boolean).join(' · ')}
 function available(g,team,uid){
  const used=new Set(Object.values(g.players).filter(p=>p.uid!==uid&&p.teamId===team).map(p=>p.slot))
+ if(simulation(g))return ['C','1','2','3'].filter(x=>!used.has(x))
  return ['C',...Array.from({length:Math.max(3,used.size+1)},(_,i)=>String(i+1))].filter(x=>!used.has(x))
 }
 function game(count,uid,name){
  const teams={}
  for(let i=0;i<count;i++)teams['t'+i]={id:'t'+i,name:'Team '+letter(i),score:0,colorIdx:i,order:i}
- return {questions:18,minutes:8,owner:uid,createdAt:Date.now(),players:{[uid]:{uid,name,role:'moderator'}},teams,questionNumber:1,phase:'READY',subject:'Biology',epoch:fresh(),rev:0,half:1,halfClock:{running:false,remainingMs:480000},negRule:count===2?'all':'minus'}
+ return {mode:"practice",questions:18,minutes:8,owner:uid,createdAt:Date.now(),players:{[uid]:{uid,name,role:'moderator'}},teams,questionNumber:1,phase:'READY',subject:'Biology',epoch:fresh(),rev:0,half:1,halfClock:{running:false,remainingMs:480000},negRule:count===2?'all':'minus'}
 }
 function advance(g,a,n,id){
  const b=g.buzz, t=b?.teamId, p=g.players[b?.uid], teams=Object.keys(g.teams), live=g.phase==='TOSSUP_LIVE', bonus=g.phase==='BONUS'
+ const attemptWindow={epoch:b?.epoch||g.epoch,open:g.opened||0,done:g.doneAt||0,half:g.half,tie:g.tieSet||0,mode:g.mode,action:a}
+ if(b?.buzzId&&p)Object.assign(attemptWindow,{uid:b.uid,name:p.name,seat:callSign(g,p),teamId:t,early:g.interruptOverride??!g.endAt,sent:b.sent||0,accepted:b.timestamp||0,rtt:b.rtt??-1})
  const expired=g.endAt && n>=g.endAt
  const log=(outcome,points='0',team=t,player=(p&&callSign(g,p)?label(g,p):b?.name)||'—')=>{
-  g.log??={};g.log[id]={ts:n,seq:g.rev+1,qNum:g.questionNumber,subject:g.subject,player,team:g.teams[team]?.name||'—',outcome,points}
+  g.log??={};g.log[id]={ts:n,detail:attemptWindow,seq:g.rev+1,qNum:g.questionNumber,subject:g.subject,player,team:g.teams[team]?.name||'—',outcome,points}
  }
- const reset=(phase,ms=0)=>{delete g.timeUp;g.phase=phase;delete g.buzz;delete g.recognized;delete g.interruptOverride;g.epoch=id;g.opened=n;g.endAt=ms?n+ms:0}
+ const reset=(phase,ms=0)=>{delete g.timeUp;g.doneAt=ms?n:0;g.phase=phase;delete g.buzz;delete g.recognized;delete g.interruptOverride;g.epoch=id;g.opened=n;g.endAt=ms?n+ms:0}
  const end=()=>{reset('ENDED');delete g.bonusTeamId}
  const before=structuredClone(g);delete before.undo;delete before.log;delete before.halfClock
  if(a==='undo'){
@@ -718,15 +734,16 @@ function advance(g,a,n,id){
   const {state,key}=g.undo
   if(g.log)delete g.log[key]
   const restored={...state,halfClock:g.halfClock,rev:g.rev+1,epoch:id,log:g.log||{}}
-  delete restored.timeUp;if(restored.buzz){restored.buzz.epoch=id;if(restored.recognized)restored.recognized=n}
-  else if(restored.endAt)restored.endAt=n+(restored.phase==='BONUS'?20000:5000)
+  delete restored.timeUp;if(restored.buzz){restored.epoch=restored.buzz.epoch;if(restored.recognized)restored.recognized=n}
+  else if(restored.endAt){restored.opened=n;restored.doneAt=n;restored.endAt=n+(restored.phase==='BONUS'?20000:5000)}
   return restored
  }
  if(a==='open' && g.phase==='READY' && clock(g.halfClock,n)>0){
+  g.started=true
   if(!g.halfClock.running&&!g.halfClock.unlimited&&!g.tie)g.halfClock={running:true,endAt:n+g.halfClock.remainingMs}
   reset('TOSSUP_LIVE')
  }else if(a==='done' && (live||bonus)&&!b&&!g.endAt){
-  g.endAt=n+(bonus?20000:5000)
+  g.doneAt=n;g.endAt=n+(bonus?20000:5000)
  }else if(a==='timeout' && expired&&!b&&(live||bonus)){
   log(bonus?'Bonus time expired':'No buzz','0',g.bonusTeamId);end();g.timeUp=true
  }else if(a==='next'&&g.phase==='ENDED'){
@@ -737,7 +754,7 @@ function advance(g,a,n,id){
   if(g.phase==='ENDED')g.questionNumber++
   g.half=2;g.halfClock={remainingMs:g.minutes*60000,running:false};delete g.lockedOutTeams;reset('READY')
  }else if(a==='tie'&&['READY','ENDED'].includes(g.phase)&&(g.tie||g.questionNumber>=limit(g)&&g.phase==='ENDED'||g.half===2&&!clock(g.halfClock,n))&&teams.length===2&&g.teams[teams[0]].score===g.teams[teams[1]].score){
-  g.tie=true;g.questionNumber=1;g.halfClock={running:false,remainingMs:480000};delete g.lockedOutTeams;reset('READY')
+  g.tieSet=(g.tieSet||0)+1;g.tie=true;g.questionNumber=1;g.halfClock={running:false,remainingMs:480000};delete g.lockedOutTeams;reset('READY')
  }else if(a==='recognize'&&b&&!g.recognized){g.recognized=n}
  else if(a==='override'&&b){g.interruptOverride=!(g.interruptOverride??!g.endAt)}
  else if(a==='clear'&&b){reset('TOSSUP_LIVE',g.endAt?5000:0)}
@@ -771,7 +788,7 @@ const $=id=>document.getElementById(id)
 const auth=getAuth(app)
 let myUid,requests={},presence={},subs=[],busy=false,pending=false,session,waitSub,lastSignal=''
 const ready=auth.authStateReady().then(async()=>{myUid=(auth.currentUser||(await signInAnonymously(auth)).user).uid}).catch(()=>showToast('Enable Firebase Anonymous sign-in and reload.','error'))
-const loc=(path='')=>ref(db,'v3/'+currentRoomCode+path)
+const loc=(path='')=>ref(db,'v4/'+currentRoomCode+path)
 const fail=e=>handleFirebaseError(e,'Action failed. Check connection and permissions.')
 const token=g=>[g.rev,g.epoch,g.buzz?.buzzId].join(':')
 async function host(fn){
@@ -807,15 +824,33 @@ async function start(create){
  waitSub?.();waitSub=null
  try{
   if(create){
-   const g=game(selectedStartTeams,myUid,name)
-   if(!configure(g,...readLimits('new')))return showToast('Check question and minute limits.','error')
-   await set(ref(db,'v3/'+c),pack(g));enter(c,true);return}
-  const me=ref(db,'v3/'+c+'/players/'+myUid)
+   const sim=$('new-mode').value==='simulation',g=game(sim?2:selectedStartTeams,myUid,name)
+   if(sim)setMode(g,'simulation')
+   else if(!configure(g,...readLimits('new')))return showToast('Check question and minute limits.','error')
+   await set(ref(db,'v4/'+c),pack(g));enter(c,true);return}
+  const me=ref(db,'v4/'+c+'/players/'+myUid)
   const existing=await get(me);if(existing.exists())return enter(c,existing.val().role==='moderator')
   await set(ref(db,'requests/'+c+'/'+myUid),{name,role:$('join-role-select').value})
   $('join-room-btn').textContent='Waiting for host approval…'
   waitSub=onValue(me,s=>{if(s.exists()){waitSub?.();waitSub=null;enter(c)}},fail)
  }catch(e){fail(e)}
+}
+let probeTimer,probeSeq=0,ping=-1,pingAt=0
+function latestRTT(){return isConnected&&Date.now()-pingAt<35000?ping:-1}
+function showPing(){
+ const val=latestRTT(),pill=$('latency')
+ pill.textContent=!isConnected?'Offline':val<0?'Measuring…':val+' ms'
+ pill.style.color=val<0?'':val<100?'#059669':val<200?'#d97706':'#e11d48'
+}
+async function probe(){
+ if(!currentRoomCode||!roomData||!isConnected||document.hidden)return
+ const seq=++probeSeq,t=performance.now()
+ try{
+ await set(ref(db,'probes/'+currentRoomCode+'/'+myUid),serverTimestamp())
+ if(seq!==probeSeq||!isConnected||document.hidden)return
+ ping=Math.round(performance.now()-t);pingAt=Date.now()
+ }catch{if(seq===probeSeq)ping=-1}
+ showPing()
 }
 function enter(c,owner=false){
  currentRoomCode=c;history.replaceState({},'','?room='+c)
@@ -826,7 +861,7 @@ function enter(c,owner=false){
   const first=!roomData;roomData=owner?unpack(s.val()):s.val()
   if(!getMyPlayer()){leaveRoom();return}
   if(first){
-   connect()
+   connect();probe();probeTimer=setInterval(()=>{showPing();probe()},15000)
    if(isModerator())subs.push(onValue(ref(db,'requests/'+c),x=>{requests=x.val()||{};draw()},fail))
    subs.push(onValue(ref(db,'presence/'+c),x=>{presence=x.val()||{};document.querySelectorAll('.player-chip').forEach(chip=>{const dot=chip.firstElementChild;if(dot){const active=!!presence[chip.dataset.manageUid];dot.classList.toggle('bg-zinc-400',!active);dot.classList.toggle('bg-emerald-500',active)}})},fail))
   }
@@ -836,6 +871,7 @@ function enter(c,owner=false){
  timerInterval=setInterval(tickTimers,50)
 }
 function leaveRoom(){
+ clearInterval(probeTimer);probeSeq++;ping=-1;pingAt=0
  for(const f of subs)f();subs=[];clearInterval(timerInterval);session&&remove(session).catch(()=>{});session=null
  currentRoomCode=roomData=null;presence={};requests={};closeModal();history.replaceState({},'',location.pathname)
  $('room-view').classList.add('hidden');$('room-view').classList.remove('flex');$('landing-view').classList.remove('hidden');$('join-room-btn').textContent='Join room'
@@ -845,18 +881,22 @@ async function triggerBuzz(){
  if(g?.timeUp||pending||!isConnected||p?.role!=='player'||!p.teamId||g.phase!=='TOSSUP_LIVE'||g.buzz||g.lockedOutTeams?.[p.teamId]||g.endAt&&serverNow()>=g.endAt)return
  getAudioCtx();pending=true
  try{
- const value={epoch:g.epoch,uid:myUid,name:p.name,teamId:p.teamId,buzzId:fresh(),timestamp:serverTimestamp(),sent:serverNow()}
- const r=await runTransaction(loc('/shared/buzz'),b=>isConnected&&b===null?value:undefined,{applyLocally:false})
+ const value={epoch:g.epoch,uid:myUid,name:p.name,teamId:p.teamId,buzzId:fresh(),timestamp:serverTimestamp(),sent:serverNow(),rtt:latestRTT()}
+ const race=runTransaction(loc('/shared/buzz'),b=>isConnected&&b===null?value:undefined,{applyLocally:false})
+ // Do not wait for telemetry before submitting the actual buzz.
+ const attempt={name:p.name,teamId:p.teamId,slot:p.slot||'?',sent:value.sent,received:serverTimestamp(),rtt:value.rtt}
+ set(ref(db,'attempts/'+currentRoomCode+'/'+g.epoch+'/'+myUid),attempt).catch(()=>{})
+ const r=await race
  if(!r.committed)showToast('Another player buzzed first.')
  }catch(e){showToast('Buzz not accepted. Check deadline and connection.','error')}finally{pending=false}
 }
 function admit(uid,teamId){
  const req=requests[uid],c=currentRoomCode
- edit(g=>{if(!req||g.players[uid])return false
+ edit(g=>{if(!req||g.players[uid]||!canAssign(g,teamId,uid))return false
  g.players[uid]={uid,name:req.name,role:teamId?'player':'spectator',teamId:teamId||null,slot:teamId?available(g,teamId,uid)[0]:null,tu:0,pts:0,negs:0}
  }).then(ok=>{if(ok)remove(ref(db,'requests/'+c+'/'+uid)).catch(fail)})
 }
-function addTeam(){edit(g=>{if(g.phase!=='READY'||g.questionNumber!==1||g.tie)return false
+function addTeam(){edit(g=>{if(simulation(g)||g.phase!=='READY'||g.questionNumber!==1||g.tie)return false
  const i=Object.keys(g.teams).length,id='t'+i;g.teams[id]={id,name:'Team '+letter(i),colorIdx:i%8,order:i,score:0};g.negRule='minus'})}
 function openTeamEditModal(id){
  const t=roomData.teams[id],name=prompt('Team name',t.name)?.trim().slice(0,24)
@@ -878,6 +918,14 @@ function readLimits(prefix){
  return ['q','m'].map(k=>$(prefix+k+'off').checked?0:(Number($(prefix+k).value)||NaN))
 }
 limitInputs($('new-limits'),'new',18,8)
+$('new-mode').onchange=()=>{
+ const sim=$('new-mode').value==='simulation'
+ $('new-limits').hidden=sim;$('sim-info').hidden=!sim
+ document.querySelectorAll('.team-count-btn').forEach(btn=>{
+ if(sim&&btn.dataset.teams==='2')btn.click()
+ btn.disabled=sim&&btn.dataset.teams!=='2';btn.style.opacity=btn.disabled?'.38':'1'
+ })
+}
 function openPlayerManageModal(uid){
  if(uid===myUid||!isModerator()||!roomData.players[uid])return
  const p=roomData.players[uid]
@@ -899,7 +947,7 @@ function openPlayerManageModal(uid){
  $('save-user').onclick=async()=>{
  const teamId=role.value==='player'?team.value:null,seat=teamId?slot.value:null
  if(await edit(g=>{
- if(!g.players[uid]||g.buzz?.uid===uid||uid===g.owner||teamId&&!available(g,teamId,uid).includes(seat))return false
+ if(!g.players[uid]||g.buzz?.uid===uid||uid===g.owner||!canAssign(g,teamId,uid)||teamId&&!available(g,teamId,uid).includes(seat))return false
  Object.assign(g.players[uid],{role:role.value,teamId,slot:seat})
  }))closeModal()
  }
@@ -910,7 +958,14 @@ function openSettingsModal(){
  const ts=getTeamsArray()
  openModal('<div class="p-5 overflow-y-auto" style="max-height:85vh"><b>Room settings</b><p class="my-3">Failed interrupt: '+(ts.length===2?'+4 to opponent':roomData.negRule==='all'?'+4 to each opponent':'−4 to interrupting team')+'</p><div id="settings"></div></div>')
  const el=$('settings')
- if(!roomData.tie){
+ const mode=document.createElement('p');mode.textContent=simulation(roomData)?'Official simulation · 2 teams, 4 seats each, 18 toss-ups, 8-minute halves':'Practice · custom match';el.append(mode)
+ if(!roomData.started&&roomData.phase==='READY'&&!roomData.tie){
+ button(el,simulation(roomData)?'Use practice mode':'Use official simulation',async()=>{
+ if(!simulation(roomData)&&(ts.length!==2||getPlayersArray().some(p=>p.role==='player'&&!['C','1','2','3'].includes(p.slot))))return showToast('Use a two-team room with Captain and seats 1–3 only.','error')
+ if(await edit(g=>setMode(g,simulation(g)?'practice':'simulation')))closeModal()
+ })
+ }
+ if(!roomData.tie&&!simulation(roomData)){
  const fields=document.createElement('div');el.append(fields);limitInputs(fields,'edit',roomData.questions,roomData.minutes)
  const hint=document.createElement('p');hint.style.fontSize='12px';hint.textContent='Changing minutes resets and pauses this half. Response windows stay at 5 and 20 seconds.';el.append(hint)
  button(el,'Save limits',async()=>{
@@ -920,11 +975,11 @@ function openSettingsModal(){
  },true)
  }
  
- if(ts.length>2&&roomData.phase==='READY'&&roomData.questionNumber===1)button(el,'Switch penalty format',()=>{edit(g=>{g.negRule=g.negRule==='all'?'minus':'all'});closeModal()})
+ if(!roomData.started&&ts.length>2&&roomData.phase==='READY'&&roomData.questionNumber===1)button(el,'Switch penalty format',()=>{edit(g=>{g.negRule=g.negRule==='all'?'minus':'all'});closeModal()})
  for(const p of getPlayersArray())if(p.uid!==myUid)button(el,p.name+' · '+p.role,()=>{closeModal();openPlayerManageModal(p.uid)})
  button(el,'Close',closeModal)
  button(el,'Delete room',async()=>{if(confirm('Export first. Permanently delete this match?')){
- const c=currentRoomCode;try{await update(ref(db),{['requests/'+c]:null,['presence/'+c]:null,['v3/'+c]:null})}catch(e){fail(e)}}})
+ const c=currentRoomCode;try{await update(ref(db),{['attempts/'+c]:null,['probes/'+c]:null,['requests/'+c]:null,['presence/'+c]:null,['v4/'+c]:null})}catch(e){fail(e)}}})
 }
 function button(el,label,fn,primary=false){
  const b=document.createElement('button');b.textContent=label;b.className='px-3 py-2 m-1 rounded-xl text-sm font-semibold text-white '+(primary?'bg-indigo-600':'bg-zinc-700');b.onclick=fn;el.append(b)
@@ -944,7 +999,7 @@ function drawState(){
  $('phase-badge').textContent=b?(g.recognized?'RECOGNIZED':'BUZZED'):({READY:'LOCKED · READ SUBJECT',TOSSUP_LIVE:g.endAt?'BUZZ WINDOW':'READING',BONUS:'BONUS',ENDED:'COMPLETE',REREAD:'REREAD FROM START',PAUSED:'PAUSED'})[phase]
  $('question-number-badge').textContent=(g.tie?'TB ':'Q')+g.questionNumber+(limit(g)===Infinity?' / ∞':' / '+limit(g))
  $('recognition').textContent=g.recognized?'Answer promptly':'Awaiting recognition'
- $('add-team-btn').hidden=!isModerator()||phase!=='READY'||g.questionNumber!==1||!!g.tie
+ $('add-team-btn').hidden=simulation(g)||!isModerator()||phase!=='READY'||g.questionNumber!==1||!!g.tie
  if(!isModerator()){
  if(phase==='READY')$('phase-badge').textContent='LOCKED'
  if(g.timeUp)$('phase-badge').textContent='TIME'
@@ -995,7 +1050,7 @@ function drawState(){
  for(const [uid,r] of Object.entries(requests)){
   if(g.players[uid])continue
   note(r.name+' requests '+r.role)
-  for(const t of getTeamsArray())button(el,'Admit · '+t.name,()=>admit(uid,t.id))
+  for(const t of getTeamsArray())if(canAssign(g,t.id,uid))button(el,'Admit · '+t.name,()=>admit(uid,t.id))
   button(el,'Spectator',()=>admit(uid,null));button(el,'Decline',()=>remove(ref(db,'requests/'+currentRoomCode+'/'+uid)).catch(fail))
  }
  tickTimers()
@@ -1042,6 +1097,62 @@ function resetHalfClock(){
  if(v&&/^\d+$/.test(v)&&+v<=max)edit(g=>{g.halfClock={running:false,remainingMs:+v*1000}},true)
 }
 function openShortcutsModal(){alert('Space: open after subject / done reading / next. R: recognize. C: correct. W: wrong. B: bonus correct. H: half clock. Click team or player to edit. Use settings to manage spectators or close the room.')}
+
+// Detailed export: derive rows from final rulings, not counters, so undo is respected.
+function report(g,attempts){
+ const overall=new Map(),subjects=new Map(),races=[],events=[]
+ const row=(map,key,name,uid,subject)=>{
+ if(!map.has(key))map.set(key,{name,uid,subject,total:0,correct:0,early:0,earlyCorrect:0,lost:0,open:[],done:[],rtt:[]})
+ return map.get(key)
+ }
+ const get=(uid,name,subject)=>[row(overall,uid,name,uid,'All'),row(subjects,uid+'|'+subject,name,uid,subject)]
+ for(const p of Object.values(g.players))if(p.role==='player')row(overall,p.uid,p.name,p.uid,'All')
+ for(const e of Object.values(g.log||{}).sort((a,b)=>a.seq-b.seq)){
+ const d=e.detail||{},q=[d.tie?'TB'+d.tie:'H'+d.half,e.qNum,e.subject]
+ events.push([...q,e.player,e.team,e.outcome,e.points,d.uid||'',d.epoch||''])
+ if(!d.uid||!['correct','wrong','blurt','stall','communication'].includes(d.action))continue
+ const rival=attempts[d.epoch]||{}
+ for(const [uid,v] of Object.entries({...rival,[d.uid]:d})){
+ const win=uid===d.uid,early=!!d.early
+ const elapsed=v.sent&&d.open&&v.sent>=d.open?v.sent-d.open:''
+ const post=!early&&d.done&&v.sent>=d.done?v.sent-d.done:''
+ const rtt=Number.isFinite(v.rtt)&&v.rtt>=0?v.rtt:''
+ const seat=win?d.seat:callSign(g,v)
+ const team=win?e.team:g.teams[v.teamId]?.name||v.teamId
+ for(const z of get(uid,v.name,e.subject)){
+ if(rtt!=='')z.rtt.push(rtt)
+ if(!win){z.lost++;continue}
+ z.total++;if(d.action==='correct')z.correct++
+ if(early){z.early++;if(d.action==='correct')z.earlyCorrect++}
+ if(elapsed!=='')z.open.push(elapsed)
+ if(post!=='')z.done.push(post)
+ }
+ races.push([...q,uid,v.name,seat,team,win?'Won':'Lost',win?d.action:'',early?'During reading':'After reading',elapsed,post,rtt,d.name,d.epoch,win?d.accepted:v.received])
+ }
+ }
+ const mean=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):''
+ const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':''
+ const summary=map=>[ ['Player','Player ID','Subject','Ruled buzzes','Correct','Unsuccessful','Accuracy','Interrupts','Correct interrupts','Interrupt accuracy','Lost races','Mean win from open (ms)','Mean win after reading (ms)','Mean sampled RTT (ms)','Failed interrupts','Individual points'],
+ ...[...map.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.subject.localeCompare(b.subject)).map(z=>[z.name,z.uid,z.subject,z.total,z.correct,z.total-z.correct,pct(z.correct,z.total),z.early,z.earlyCorrect,pct(z.earlyCorrect,z.early),z.lost,mean(z.open),mean(z.done),mean(z.rtt),z.early-z.earlyCorrect,4*(z.correct-z.early+z.earlyCorrect)])]
+ return [['Match',g.mode,'Toss-up limit',g.questions||'Unlimited','Minutes per half',g.minutes||'Unlimited'],['Team','Final score'],...Object.values(g.teams).map(t=>[t.name,t.score]),[],['PLAYER SUMMARY'],...summary(overall),[],['BY PLAYER AND SUBJECT'],...summary(subjects),[],['BUZZ ATTEMPTS'],['Period','Q','Subject','Player ID','Name','Seat','Team','Race','Ruling','Window','From open (ms)','After reading (ms)','Last RTT (ms)','Winner','Window ID','Server recorded (epoch ms)'],...races,[],['MATCH LOG'],['Period','Q','Subject','Player','Team','Outcome','Points','Player ID','Window ID'],...events]
+}
+function csvText(rows){
+ const cell=v=>typeof v==='number'?String(v):'"'+String(v??'').replace(/^\s*[=+@-]/,m=>"'"+m).replace(/"/g,'""')+'"'
+ return '\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n')
+}
+async function exportDetailed(){
+ if(!isModerator())return exportCSV()
+ if(!isConnected||busy)return showToast('Wait for the connection and last save before exporting.','error')
+ const c=currentRoomCode,snapshot=structuredClone(roomData)
+ try{
+ const data=await get(ref(db,'attempts/'+c))
+ if(!isModerator()||c!==currentRoomCode||token(snapshot)!==token(roomData))return showToast('Room changed. Please export again.','error')
+ const blob=new Blob([csvText(report(snapshot,data.val()||{}))],{type:'text/csv;charset=utf-8'})
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='NonaScience_'+c+'_'+new Date().toISOString().slice(0,10)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+ showToast('Exported completed rulings and recorded races.','success')
+ }catch(e){fail(e)}
+}
+
 
     function exportCSV() {
       if (!roomData) return;
@@ -1324,8 +1435,8 @@ $('create-room-btn').onclick=()=>start(true);$('join-room-btn').onclick=()=>star
     document.getElementById('shortcuts-btn').onclick = openShortcutsModal;
     document.getElementById('add-team-btn').onclick = addTeam;
     document.getElementById('big-buzz-btn').onclick = triggerBuzz;
-    document.getElementById('export-csv-btn-log').onclick = exportCSV;
-    document.getElementById('export-csv-btn-stats').onclick = exportCSV;
+    document.getElementById('export-csv-btn-log').onclick = exportDetailed;
+    document.getElementById('export-csv-btn-stats').onclick = exportDetailed;
 
     document.getElementById('copy-code-btn').onclick = () => {
       if (currentRoomCode) copyText(currentRoomCode, `Copied room code: ${currentRoomCode}`);
